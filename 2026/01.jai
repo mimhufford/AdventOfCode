@@ -1,15 +1,15 @@
 day1 :: (input: string) -> string, string
 {
-    counts : [1000]s64;
+    counts : [1000]u8;
     
     while input {
         id := read_s64(*input);
         counts[id] += 1;
     }
     
-    Entry :: struct { id: s64; count: s64; };
+    Entry :: struct { id: s64; count: u8; };
     top3, bot3 : [3]Entry;
-    for * bot3 it.count = 999;
+    for * bot3 it.count = 255;
 
     for count, id: counts {
         if count == 0 continue;
