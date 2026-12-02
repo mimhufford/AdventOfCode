@@ -1,7 +1,7 @@
 day2 :: (input: string) -> string, string
 {
     map : [255]u8;
-    map[#char "r"] = 0;
+    map[#char "r"] = 6;
     map[#char "o"] = 1;
     map[#char "y"] = 2;
     map[#char "g"] = 3;
@@ -14,10 +14,8 @@ day2 :: (input: string) -> string, string
     part1 := run(commands);
 
     quick_sort(commands, (a: u8, b: u8) -> s32 {
-        d1 := dist[0][a];
-        d2 := dist[0][b];
-        if d1 > d2 return -1;
-        if d2 > d1 return +1;
+        if a > b return -1;
+        if b > a return +1;
         return 0;
     });
 
@@ -29,23 +27,14 @@ day2 :: (input: string) -> string, string
 #scope_file
 
 run :: (commands: []u8) -> s64 {
-    curr, moves := 0;
+    curr, moves := 6, 0;
 
     for next: commands {
-        moves += dist[curr][next];
+        dist := next - curr;
+        if dist < 1 dist += 6;
+        moves += dist;
         curr = next;
     }
 
     return moves;
 }
-
-dist :: []s8.[
-    // 0 1 2 3 4 5
-    // r o y g b v
-      [6,1,2,3,4,5], // r
-      [5,6,1,2,3,4], // o
-      [4,5,6,1,2,3], // y
-      [3,4,5,6,1,2], // g
-      [2,3,4,5,6,1], // b
-      [1,2,3,4,5,6], // v
-];
