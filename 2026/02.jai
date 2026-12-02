@@ -11,24 +11,22 @@ day2 :: (input: string) -> string, string
     commands : [..]s8;
     for c: trim_right(input) array_add(*commands, map[c]);
 
+    run :: (commands: []s8) -> s64 {
+        curr, moves := 6, 0;
+
+        for next: commands {
+            dist := next - curr;
+            if dist < 1 dist += 6;
+            moves += dist;
+            curr = next;
+        }
+
+        return moves;
+    }
+
     part1 := run(commands);
-    quick_sort(commands, a => -a);
+    quick_sort(commands, c => -c);
     part2 := run(commands);
     
     return tprint("%", part1), tprint("%", part2);
-}
-
-#scope_file
-
-run :: (commands: []s8) -> s64 {
-    curr, moves := 6, 0;
-
-    for next: commands {
-        dist := next - curr;
-        if dist < 1 dist += 6;
-        moves += dist;
-        curr = next;
-    }
-
-    return moves;
 }
