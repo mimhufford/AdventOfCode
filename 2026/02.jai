@@ -11,13 +11,7 @@ day2 :: (input: string) -> string, string
     commands : [..]u8;
     for c: trim_right(input) array_add(*commands, map[c]);
 
-    curr := 0;
-    part1 := 0;
-
-    for next: commands {
-        part1 += dist[curr][next];
-        curr = next;
-    }
+    part1 := run(commands);
 
     quick_sort(commands, (a: u8, b: u8) -> s32 {
         d1 := dist[0][a];
@@ -27,18 +21,23 @@ day2 :: (input: string) -> string, string
         return 0;
     });
 
-    curr = 0;
-    part2 := 0;
-
-    for next: commands {
-        part2 += dist[curr][next];
-        curr = next;
-    }
+    part2 := run(commands);
     
     return tprint("%", part1), tprint("%", part2);
 }
 
 #scope_file
+
+run :: (commands: []u8) -> s64 {
+    curr, moves := 0;
+
+    for next: commands {
+        moves += dist[curr][next];
+        curr = next;
+    }
+
+    return moves;
+}
 
 dist :: []s8.[
     // 0 1 2 3 4 5
