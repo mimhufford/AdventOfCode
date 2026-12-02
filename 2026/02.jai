@@ -1,6 +1,6 @@
 day2 :: (input: string) -> string, string
 {
-    map : [255]u8;
+    map : [255]s8;
     map[#char "r"] = 6;
     map[#char "o"] = 1;
     map[#char "y"] = 2;
@@ -8,17 +8,11 @@ day2 :: (input: string) -> string, string
     map[#char "b"] = 4;
     map[#char "v"] = 5;
 
-    commands : [..]u8;
+    commands : [..]s8;
     for c: trim_right(input) array_add(*commands, map[c]);
 
     part1 := run(commands);
-
-    quick_sort(commands, (a: u8, b: u8) -> s32 {
-        if a > b return -1;
-        if b > a return +1;
-        return 0;
-    });
-
+    quick_sort(commands, a => -a);
     part2 := run(commands);
     
     return tprint("%", part1), tprint("%", part2);
@@ -26,7 +20,7 @@ day2 :: (input: string) -> string, string
 
 #scope_file
 
-run :: (commands: []u8) -> s64 {
+run :: (commands: []s8) -> s64 {
     curr, moves := 6, 0;
 
     for next: commands {
