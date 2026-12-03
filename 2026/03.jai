@@ -8,17 +8,13 @@ day3 :: (input: string) -> string, string
 
     for t: 0..height-2 {
         for l: 0..width-2 {
-            tl := map[t][l];
-            if tl != "#" continue;
+            if map[t][l] != "#" continue;
             for r: l+1..width-1 {
-                tr := map[t][r];
-                if tr != "#" continue;
+                if map[t][r] != "#" continue;
                 b := t + r - l;
                 if b >= height continue;
-                bl := map[b][l];
-                if bl != "#" continue;
-                br := map[b][r];
-                if br != "#" continue;
+                if map[b][l] != "#" continue;
+                if map[b][r] != "#" continue;
                 part1 += 1;
             }
         }
