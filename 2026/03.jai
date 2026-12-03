@@ -6,14 +6,29 @@ day3 :: (input: string) -> string, string
 
     part1, part2 := 0;
 
-    check_aligned :: (t: s64, l: s64, dx: s64) -> s64 #expand {
-        if map[t][l+dx] != "#" return 0;
-        
-        b := t + dx;
-        if b >= height return 0;
+    check_rotated :: (t: s64, l: s64, dx: s64, dy: s64) -> s64 #expand {
+        // top right corner
+        {
+            if map[t+dy][l+dx] != "#" return 0;
+        }
 
-        if map[b][l] != "#" return 0;
-        if map[b][l + dx] != "#" return 0;
+        // bottom right corner
+        {
+            b := t + dy + dx;
+            r := l + dx - dy;
+            if b >= height return 0;
+            if r < 0 return 0;
+            if map[b][r] != "#" return 0;
+        }
+        // bottom left corner
+        {
+            b := t + dx;
+            r := l - dy;
+            if b >= height return 0;
+            if r < 0 return 0;
+            if map[b][r] != "#" return 0;
+        }
+
         return 1;
     }
 
@@ -21,34 +36,12 @@ day3 :: (input: string) -> string, string
         for l: 0..width-2 {
             if map[t][l] != "#" continue;
 
-            // walk across to the right
             for dx: 1..width-l-1 {
-                aligned := check_aligned(t, l, dx);
+                aligned := check_rotated(t, l, dx, 0);
                 part1, part2 += aligned;
 
-                // walk down to the bottom
                 for dy: 1..height-t-1 {
-                    // top right
-                    if map[t+dy][l+dx] != "#" continue;
-                    // bottom right
-                    {
-                        b := t + dy + dx;
-                        r := l + dx - dy;
-                        if b >= height continue;
-                        if r >= width continue;
-                        if r < 0 continue;
-                        if map[b][r] != "#" continue;
-                    }
-                    // bottom left
-                    {
-                        b := t + dx;
-                        r := l - dy;
-                        if b >= height continue;
-                        if r >= width continue;
-                        if r < 0 continue;
-                        if map[b][r] != "#" continue;
-                    }
-                    part2 += 1;
+                    part2 += check_rotated(t, l, dx, dy);
                 }
             }
         }
