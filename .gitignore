@@ -9,6 +9,7 @@ obj
 *.exe
 *.pdb
 *.png
+*.code-workspace
 
 # ignore executables
 20[0-9][0-9]
