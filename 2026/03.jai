@@ -4,41 +4,43 @@ day3 :: (input: string) -> string, string
     width := map[0].count;
     height := map.count;
 
-    part1, part2 := 0;
-
-    check :: (t: s64, l: s64, dx: s64, dy: s64) -> s64 #expand {
-        // top right corner
-        if map[t+dy][l+dx] != "#" return 0;
-
-        // bottom right corner
-        b := t + dy + dx;
-        if b >= height return 0;
-        r := l + dx - dy;
-        if r < 0 return 0;
-        if map[b][r] != "#" return 0;
-        
-        // bottom left corner
-        r = l - dy;
-        if r < 0 return 0;
-        b = t + dx;
-        if map[b][r] != "#" return 0;
-
-        return 1;
+    Point :: struct {
+        x, y: s32;
+        #overlay(x) p: s64;
     }
 
-    for t: 0..height-2 {
-        for l: 0..width-2 {
-            if map[t][l] != "#" continue;
+    points : [..]Point;
 
-            for dy: 0..height-t-1 {
-                for dx: 1..width-l-1 {
-                    count := check(t, l, dx, dy);
-                    part1 += ifx dy == 0 then count;
-                    part2 += count;
-                }
-            }
+    for y: 0..height-1 {
+        for x: 0..width-1 {
+            if map[y][x] != "#" continue;
+            array_add(*points, Point.{ x = x.(s32), y = y.(s32)});
         }
     }
-    
+
+    part1, part2 := 0;
+
+    for ai: 0..points.count-1 {
+        for bi: ai+1..points.count-1 {
+            a, b := points[ai], points[bi];
+
+            if a.x >= b.x continue;
+
+            dx, dy := b.x - a.x, b.y - a.y;
+
+            c := Point.{x = b.x - dy, y = b.y + dx};
+            if c.y >= height continue;
+
+            d := Point.{x = a.x - dy, y = a.y + dx};
+            if d.x < 0 continue;
+
+            if map[c.y][c.x] != "#" continue;
+            if map[d.y][d.x] != "#" continue;
+
+            part1 += ifx a.y == b.y then 1;
+            part2 += 1;
+        }
+    }
+
     return tprint("%", part1), tprint("%", part2);
 }
