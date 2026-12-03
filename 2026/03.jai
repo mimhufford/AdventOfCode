@@ -4,23 +4,7 @@ day3 :: (input: string) -> string, string
     width := map[0].count;
     height := map.count;
 
-    part1 := 0;
-
-    for t: 0..height-2 {
-        for l: 0..width-2 {
-            if map[t][l] != "#" continue;
-            for r: l+1..width-1 {
-                if map[t][r] != "#" continue;
-                b := t + r - l;
-                if b >= height continue;
-                if map[b][l] != "#" continue;
-                if map[b][r] != "#" continue;
-                part1 += 1;
-            }
-        }
-    }
-
-    part2 := 0;
+    part1, part2 := 0;
 
     check_aligned :: (t: s64, l: s64, dx: s64) -> s64 #expand {
         if map[t][l+dx] != "#" return 0;
@@ -39,7 +23,8 @@ day3 :: (input: string) -> string, string
 
             // walk across to the right
             for dx: 1..width-l-1 {
-                part2 += check_aligned(t, l, dx);
+                aligned := check_aligned(t, l, dx);
+                part1, part2 += aligned;
 
                 // walk down to the bottom
                 for dy: 1..height-t-1 {
