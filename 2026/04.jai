@@ -1,9 +1,7 @@
 day4 :: (input: string) -> string, string
 {
-    part1, part2 := 0;
-
-    for barcode: split(trim_right(input), "\n") {
-        for length: 1..barcode.count {
+    find_pattern_length :: (barcode: string) -> s64 {
+        for length: 1..barcode.count-1 {
 
             pattern : [..]u8;
             for 1..length array_add(*pattern, "?");
@@ -15,9 +13,16 @@ day4 :: (input: string) -> string, string
                 if pattern[pi] != barcode[i] continue length;
             }
 
-            part1 += length;
-            continue barcode;
+            return length;
         }
+
+        return barcode.count;
+    }
+
+    part1, part2 := 0;
+
+    for barcode: split(trim_right(input), "\n") {
+        part1 += find_pattern_length(barcode);
     }
 
     return tprint("%", part1), tprint("%", part2);
