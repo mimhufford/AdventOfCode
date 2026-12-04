@@ -19,11 +19,13 @@ day4 :: (input: string) -> string, string
         return barcode.count;
     }
 
-    part1, part2 := 0;
+    part1 := 0;
 
-    for barcode: split(trim_right(input), "\n") {
-        part1 += find_pattern_length(barcode);
-    }
+    barcodes := split(trim_right(input), "\n");
+    
+    for barcodes part1 += find_pattern_length(it);
+
+    part2 := find_pattern_length(join(..barcodes));
 
     return tprint("%", part1), tprint("%", part2);
 }
