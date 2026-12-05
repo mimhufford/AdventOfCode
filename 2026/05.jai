@@ -13,24 +13,26 @@ Button :: struct {
     x, y : s64;
 }
 
-button_bash :: (buttons: []Button, value := 0, pressed := 0) -> s64, s64 {
-    button_bash :: (buttons: []Button, seen1: []bool, seen2: []bool, value := 0, pressed := 0) {
-        if pressed <= 3 seen1[value] = true;
-        seen2[value] = true;
+button_bash :: (buttons: []Button) -> s64, s64 {
+    seen : [10000]bool;
+    part1, part2 : s64;
+    queue : Queue(struct { value: s64; presses: s64; });
+    push_back(*queue, {0, 0});
+
+    while queue.count {
+        curr := pop_front(*queue);
+        if seen[curr.value] continue;
+        seen[curr.value] = true;
+        part1 += ifx curr.presses <= 3 then curr.value; 
+        part2 += curr.value;
 
         for buttons {
-            new_value := press_button(it, value);
+            new_value := press_button(it, curr.value);
             if new_value > 9999 continue;
-            if pressed > 2 && seen2[new_value] continue;
-            button_bash(buttons, seen1, seen2, new_value, pressed + 1);
+            push_back(*queue, {new_value, curr.presses + 1});
         }
     }
 
-    seen1 : [10000]bool;
-    seen2 : [10000]bool;
-    button_bash(buttons, seen1, seen2);
-    part1 := 0; for seen1 if it part1 += it_index;
-    part2 := 0; for seen2 if it part2 += it_index;
     return part1, part2;
 }
 
