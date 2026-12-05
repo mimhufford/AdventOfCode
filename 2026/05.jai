@@ -1,12 +1,7 @@
 day5 :: (input: string) -> string, string
 {
     buttons := parse_buttons(input);
-    seen : [10000]bool;
-
-    button_bash(buttons, seen);
-
-    part1 := 0; for seen if it then part1 += it_index;
-    part2 := 0;
+    part1, part2 := button_bash(buttons);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -18,14 +13,21 @@ Button :: struct {
     x, y : s64;
 }
 
-button_bash :: (buttons: []Button, seen: []bool, value := 0, pressed := 0) {
-    seen[value] = true;
-    if pressed == 3 return;
+button_bash :: (buttons: []Button, value := 0, pressed := 0) -> s64, s64 {
+    button_bash :: (buttons: []Button, seen: []bool, value := 0, pressed := 0) {
+        seen[value] = true;
+        if pressed == 3 return;
 
-    for buttons {
-        new_value := press_button(it, value);
-        button_bash(buttons, seen, new_value, pressed + 1);
+        for buttons {
+            new_value := press_button(it, value);
+            button_bash(buttons, seen, new_value, pressed + 1);
+        }
     }
+
+    seen : [10000]bool;
+    button_bash(buttons, seen);
+    part1 := 0; for seen if it part1 += it_index;
+    return part1, 0;
 }
 
 press_button :: (b: Button, value: s64) -> s64 {
