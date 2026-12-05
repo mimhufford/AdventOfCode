@@ -14,20 +14,24 @@ Button :: struct {
 }
 
 button_bash :: (buttons: []Button, value := 0, pressed := 0) -> s64, s64 {
-    button_bash :: (buttons: []Button, seen: []bool, value := 0, pressed := 0) {
-        seen[value] = true;
-        if pressed == 3 return;
+    button_bash :: (buttons: []Button, seen1: []bool, seen2: []bool, value := 0, pressed := 0) {
+        if pressed <= 3 seen1[value] = true;
+        seen2[value] = true;
 
         for buttons {
             new_value := press_button(it, value);
-            button_bash(buttons, seen, new_value, pressed + 1);
+            if new_value > 9999 continue;
+            if pressed > 2 && seen2[new_value] continue;
+            button_bash(buttons, seen1, seen2, new_value, pressed + 1);
         }
     }
 
-    seen : [10000]bool;
-    button_bash(buttons, seen);
-    part1 := 0; for seen if it part1 += it_index;
-    return part1, 0;
+    seen1 : [10000]bool;
+    seen2 : [10000]bool;
+    button_bash(buttons, seen1, seen2);
+    part1 := 0; for seen1 if it part1 += it_index;
+    part2 := 0; for seen2 if it part2 += it_index;
+    return part1, part2;
 }
 
 press_button :: (b: Button, value: s64) -> s64 {
