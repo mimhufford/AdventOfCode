@@ -1,8 +1,11 @@
 day5 :: (input: string) -> string, string
 {
     buttons := parse_buttons(input);
-    
-    part1 := 0;
+    seen : [10000]bool;
+
+    button_bash(buttons, seen);
+
+    part1 := 0; for seen if it then part1 += it_index;
     part2 := 0;
 
     return tprint("%", part1), tprint("%", part2);
@@ -15,7 +18,17 @@ Button :: struct {
     x, y : s64;
 }
 
-apply_button :: (b: Button, value: s64) -> s64 {
+button_bash :: (buttons: []Button, seen: []bool, value := 0, pressed := 0) {
+    seen[value] = true;
+    if pressed == 3 return;
+
+    for buttons {
+        new_value := press_button(it, value);
+        button_bash(buttons, seen, new_value, pressed + 1);
+    }
+}
+
+press_button :: (b: Button, value: s64) -> s64 {
     if #complete b.type == {
         case .APPEND;     return 10 * value + b.x;
         case .MULTIPLY;   return value * b.x;
@@ -39,6 +52,8 @@ octal :: (value: s64) -> s64 {
 }
 
 replace :: (value: s64, a: s64, b: s64) -> s64 {
+    if value == 0 return ifx a == 0 then b;
+    
     result, place := 0, 1;
 
     while value > 0 {
