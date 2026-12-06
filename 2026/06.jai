@@ -91,7 +91,38 @@ day6 :: (input: string) -> string, string
 
     centre := top_left;
     for 1..size/2 centre = centre.r.d;
+    part1 := centre.id;
 
-    part1, part2 := centre.id, 0;
+    // The light with ID 1 goes at coordinates 47,30.
+    // The light with ID 2 goes at coordinates 29,59.
+    // The light with ID 3 goes at coordinates 56,35.
+
+    anchors := s64.[1, 2, 3, 2026];
+    part2 : string;
+
+    for flip: 1..2 {
+        for anchors lights[it].x *= -1;
+        for rotate: 1..4 {
+            for anchors {
+                lights[it].x, lights[it].y = -lights[it].y, lights[it].x;
+            }
+
+            // translate all 4 lights so 1 is in place, then check if 2 and 3 are in place
+            dx, dy := 47 - lights[1].x, 30 - lights[1].y;
+            for anchors {
+                lights[it].x += dx;
+                lights[it].y += dy;
+            }
+
+            if lights[2].x != 29 continue;
+            if lights[2].y != 59 continue;
+            if lights[3].x != 56 continue;
+            if lights[3].y != 35 continue;
+
+            part2 = tprint("%,%", lights[2026].x, lights[2026].y);
+            break flip;
+        }
+    }
+
     return tprint("%", part1), tprint("%", part2);
 }
