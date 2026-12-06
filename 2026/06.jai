@@ -15,8 +15,35 @@ day6 :: (input: string) -> string, string
         
     }
 
-    for lights {
-        if it.neighbours.count == 2 print("%\n", it);
+    connect :: (l1: *Light, l1_side: **Light, l2: *Light, l2_side: **Light) {
+        array_unordered_remove_by_value(*l1.neighbours, l2);
+        array_unordered_remove_by_value(*l2.neighbours, l1);
+        l1_side.* = l2;
+        l2_side.* = l1;
+    }
+
+    // Manually seed the top left
+    top_left : *Light;
+    for * lights if it.neighbours.count == 2 { top_left = it; break; }
+    
+    connect(top_left, *top_left.r, top_left.neighbours[0], *top_left.neighbours[0].l);
+    connect(top_left, *top_left.d, top_left.neighbours[0], *top_left.neighbours[0].u);
+
+    // Go along the top row
+    curr := top_left.r;
+
+    while curr {
+        if curr.neighbours.count == 1 {
+            connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+        } else {
+            for < next: curr.neighbours {
+                if next.neighbours.count == 4 connect(curr, *curr.d, next, *next.u);
+                else                          connect(curr, *curr.r, next, *next.l);
+                remove next;
+            }
+        }
+
+        curr = curr.r;
     }
 
     part1, part2 := 0;
