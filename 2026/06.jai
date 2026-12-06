@@ -20,14 +20,20 @@ day6 :: (input: string) -> string, string
             if input && input[0] == "," advance(*input);
             else break;
         }
-        
     }
 
-    connect :: (l1: *Light, l1_side: **Light, l2: *Light, l2_side: **Light) {
-        array_unordered_remove_by_value(*l1.neighbours, l2);
-        array_unordered_remove_by_value(*l2.neighbours, l1);
-        l1_side.* = l2;
-        l2_side.* = l1;
+    connect_lr :: (l: *Light, r: *Light) {
+        array_unordered_remove_by_value(*l.neighbours, r);
+        array_unordered_remove_by_value(*r.neighbours, l);
+        l.r, r.l = r, l;
+        r.x = l.x + 1;
+    }
+
+    connect_ud :: (u: *Light, d: *Light) {
+        array_unordered_remove_by_value(*u.neighbours, d);
+        array_unordered_remove_by_value(*d.neighbours, u);
+        u.d, d.u = d, u;
+        d.y = u.y + 1;
     }
 
     top_left : *Light;
@@ -37,10 +43,8 @@ day6 :: (input: string) -> string, string
     {
         for * lights if it.neighbours.count == 2 { top_left = it; break; }
         
-        connect(top_left, *top_left.r, top_left.neighbours[0], *top_left.neighbours[0].l);
-        connect(top_left, *top_left.d, top_left.neighbours[0], *top_left.neighbours[0].u);
-        top_left.r.x = 1;
-        top_left.d.y = 1;
+        connect_lr(top_left, top_left.neighbours[0]);
+        connect_ud(top_left, top_left.neighbours[0]);
     }
 
     // Connect top row lights to right, left, and down neighbours
@@ -49,17 +53,11 @@ day6 :: (input: string) -> string, string
 
         while curr {
             if curr.neighbours.count == 1 {
-                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
-                curr.d.y = curr.y + 1;
+                connect_ud(curr, curr.neighbours[0]);
             } else {
                 for < next: curr.neighbours {
-                    if next.neighbours.count == 4 {
-                        connect(curr, *curr.d, next, *next.u);
-                        curr.d.y = curr.y + 1;
-                    } else {
-                        connect(curr, *curr.r, next, *next.l);
-                        curr.r.x = curr.x + 1;
-                    }
+                    if next.neighbours.count == 4 connect_ud(curr, next);
+                    else                          connect_lr(curr, next);
                     remove next;
                 }
             }
@@ -75,14 +73,8 @@ day6 :: (input: string) -> string, string
         curr := left;
 
         while curr {
-            if curr.u.r { 
-                connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
-                curr.r.x = curr.x + 1;
-            }
-            if curr.neighbours.count {
-                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
-                curr.d.y = curr.y + 1;
-            }
+            if curr.u.r              connect_lr(curr, curr.u.r.d);
+            if curr.neighbours.count connect_ud(curr, curr.neighbours[0]);
             curr = curr.r;
         }
 
@@ -103,16 +95,11 @@ day6 :: (input: string) -> string, string
     for flip: 1..2 {
         for anchors lights[it].x *= -1;
         for rotate: 1..4 {
-            for anchors {
-                lights[it].x, lights[it].y = -lights[it].y, lights[it].x;
-            }
+            for anchors lights[it].x, lights[it].y = -lights[it].y, lights[it].x;
 
             // translate all 4 lights so 1 is in place, then check if 2 and 3 are in place
             dx, dy := 47 - lights[1].x, 30 - lights[1].y;
-            for anchors {
-                lights[it].x += dx;
-                lights[it].y += dy;
-            }
+            for anchors lights[it].x, lights[it].y += dx, dy;
 
             if lights[2].x != 29 continue;
             if lights[2].y != 59 continue;
