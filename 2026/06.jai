@@ -22,29 +22,52 @@ day6 :: (input: string) -> string, string
         l2_side.* = l1;
     }
 
-    // Manually seed the top left
     top_left : *Light;
-    for * lights if it.neighbours.count == 2 { top_left = it; break; }
-    
-    connect(top_left, *top_left.r, top_left.neighbours[0], *top_left.neighbours[0].l);
-    connect(top_left, *top_left.d, top_left.neighbours[0], *top_left.neighbours[0].u);
 
-    // Go along the top row
-    curr := top_left.r;
+    // Manually seed the top left light
+    {
+        for * lights if it.neighbours.count == 2 { top_left = it; break; }
+        
+        connect(top_left, *top_left.r, top_left.neighbours[0], *top_left.neighbours[0].l);
+        connect(top_left, *top_left.d, top_left.neighbours[0], *top_left.neighbours[0].u);
+    }
 
-    while curr {
-        if curr.neighbours.count == 1 {
-            connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
-        } else {
-            for < next: curr.neighbours {
-                if next.neighbours.count == 4 connect(curr, *curr.d, next, *next.u);
-                else                          connect(curr, *curr.r, next, *next.l);
-                remove next;
+    // Connect top row lights to right, left, and down neighbours
+    {
+        curr := top_left.r;
+
+        while curr {
+            if curr.neighbours.count == 1 {
+                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+            } else {
+                for < next: curr.neighbours {
+                    if next.neighbours.count == 4 connect(curr, *curr.d, next, *next.u);
+                    else                          connect(curr, *curr.r, next, *next.l);
+                    remove next;
+                }
             }
+
+            curr = curr.r;
+        }
+    }
+
+    left := top_left.d;
+    // Fill in remaining lights using info from light above
+    while left {
+        curr := left;
+
+        while true {
+            if curr.u.r == null break;
+            connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
+            if curr.neighbours.count {
+                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+            }
+            curr = curr.r;
         }
 
-        curr = curr.r;
+        left = left.d;
     }
+
 
     part1, part2 := 0;
     return tprint("%", part1), tprint("%", part2);
@@ -55,7 +78,6 @@ day6 :: (input: string) -> string, string
 Light :: struct {
     neighbours : [..]*Light;
     l, r, u, d : *Light;
-    visited := false;
 }
 
 /*
