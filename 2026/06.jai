@@ -4,6 +4,7 @@ day6 :: (input: string) -> string, string
         id : s64;
         neighbours : [..]*Light;
         l, r, u, d : *Light;
+        x, y: s64;
     }
 
     lights : [2048]Light;
@@ -38,6 +39,8 @@ day6 :: (input: string) -> string, string
         
         connect(top_left, *top_left.r, top_left.neighbours[0], *top_left.neighbours[0].l);
         connect(top_left, *top_left.d, top_left.neighbours[0], *top_left.neighbours[0].u);
+        top_left.r.x = 1;
+        top_left.d.y = 1;
     }
 
     // Connect top row lights to right, left, and down neighbours
@@ -47,10 +50,16 @@ day6 :: (input: string) -> string, string
         while curr {
             if curr.neighbours.count == 1 {
                 connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+                curr.d.y = curr.y + 1;
             } else {
                 for < next: curr.neighbours {
-                    if next.neighbours.count == 4 connect(curr, *curr.d, next, *next.u);
-                    else                          connect(curr, *curr.r, next, *next.l);
+                    if next.neighbours.count == 4 {
+                        connect(curr, *curr.d, next, *next.u);
+                        curr.d.y = curr.y + 1;
+                    } else {
+                        connect(curr, *curr.r, next, *next.l);
+                        curr.r.x = curr.x + 1;
+                    }
                     remove next;
                 }
             }
@@ -66,8 +75,14 @@ day6 :: (input: string) -> string, string
         curr := left;
 
         while curr {
-            if curr.u.r               connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
-            if curr.neighbours.count  connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+            if curr.u.r { 
+                connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
+                curr.r.x = curr.x + 1;
+            }
+            if curr.neighbours.count {
+                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
+                curr.d.y = curr.y + 1;
+            }
             curr = curr.r;
         }
 
