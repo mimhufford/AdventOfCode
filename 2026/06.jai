@@ -1,6 +1,13 @@
 day6 :: (input: string) -> string, string
 {
+    Light :: struct {
+        id : s64;
+        neighbours : [..]*Light;
+        l, r, u, d : *Light;
+    }
+
     lights : [2048]Light;
+    for * lights it.id = it_index;
 
     while input {
         my_id := read_s64(*input);
@@ -22,8 +29,10 @@ day6 :: (input: string) -> string, string
         l2_side.* = l1;
     }
 
-    // Manually seed the top left light
     top_left : *Light;
+    size := 1;
+
+    // Manually seed the top left light
     {
         for * lights if it.neighbours.count == 2 { top_left = it; break; }
         
@@ -47,6 +56,7 @@ day6 :: (input: string) -> string, string
             }
 
             curr = curr.r;
+            size += 1;
         }
     }
 
@@ -64,27 +74,9 @@ day6 :: (input: string) -> string, string
         left = left.d;
     }
 
-    part1, part2 := 0;
+    centre := top_left;
+    for 1..size/2 centre = centre.r.d;
+
+    part1, part2 := centre.id, 0;
     return tprint("%", part1), tprint("%", part2);
 }
-
-#scope_file
-
-Light :: struct {
-    neighbours : [..]*Light;
-    l, r, u, d : *Light;
-}
-
-/*
-
-4--9--2--a--q
-|  |  |  |  |
-1--6--5--b--w
-|  |  |  |  |
-3--8--7--c--e
-|  |  |  |  |
-d--e--f--g--r
-|  |  |  |  |
-y--u--i--o--p
-
-*/
