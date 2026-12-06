@@ -22,9 +22,8 @@ day6 :: (input: string) -> string, string
         l2_side.* = l1;
     }
 
-    top_left : *Light;
-
     // Manually seed the top left light
+    top_left : *Light;
     {
         for * lights if it.neighbours.count == 2 { top_left = it; break; }
         
@@ -51,23 +50,19 @@ day6 :: (input: string) -> string, string
         }
     }
 
-    left := top_left.d;
     // Fill in remaining lights using info from light above
+    left := top_left.d;
     while left {
         curr := left;
 
-        while true {
-            if curr.u.r == null break;
-            connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
-            if curr.neighbours.count {
-                connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
-            }
+        while curr {
+            if curr.u.r               connect(curr, *curr.r, curr.u.r.d, *curr.u.r.d.l);
+            if curr.neighbours.count  connect(curr, *curr.d, curr.neighbours[0], *curr.neighbours[0].u);
             curr = curr.r;
         }
 
         left = left.d;
     }
-
 
     part1, part2 := 0;
     return tprint("%", part1), tprint("%", part2);
