@@ -7,8 +7,8 @@ day7 :: (input: string) -> string, string
     }
     
     Rule :: struct {
-        type : enum { OFFSET; BETWEEN; };
-        a, b : string; // a for offset, a and b for between
+        type : enum { OFFSET; BETWEEN; EXTENDS; };
+        a, b : string; // a for offset, a and b for between and extends
         delta : Vector2;
     }
 
@@ -20,6 +20,22 @@ day7 :: (input: string) -> string, string
         rule.type = .OFFSET;
         rule.delta = delta;
         rule.a = dst;
+    }
+
+    add_between_rule :: (src: string, a: string, b: string) #expand {
+        location := find_or_add(*locations, src);
+        rule := array_add(*location.rules);
+        rule.type = .BETWEEN;
+        rule.a = a;
+        rule.b = b;
+    }
+
+    add_extends_rule :: (src: string, near: string, far: string) #expand {
+        location := find_or_add(*locations, src);
+        rule := array_add(*location.rules);
+        rule.type = .EXTENDS;
+        rule.a = near;
+        rule.b = far;
     }
 
     for split(trim_right(input), "\n") {
@@ -49,14 +65,13 @@ day7 :: (input: string) -> string, string
                 add_offset_rule(dst, id, -delta);
             }
             case "b"; {
-                // TODO: add related rules
-                location := find_or_add(*locations, id);
-                rule := array_add(*location.rules);
-                rule.type = .BETWEEN;
                 read_word(*it); // between
-                rule.a = read_word(*it);
+                a := read_word(*it);
                 read_word(*it); // and
-                rule.b = read_word(*it);
+                b := read_word(*it);
+                add_between_rule(id, a, b);
+                add_extends_rule(a, id, b);
+                add_extends_rule(b, id, a);
             }
         }
     }
@@ -80,12 +95,20 @@ day7 :: (input: string) -> string, string
                     }
                     case .BETWEEN; {
                         a := table_find_pointer(*locations, rule.a);
-                        if !a continue rule; // temporary
                         if !a.resolved continue rule;
                         b := table_find_pointer(*locations, rule.b);
-                        if !b continue rule; // temporary
                         if !b.resolved continue rule;
                         location.pos = 0.5 * (a.pos + b.pos);
+                        location.resolved = true;
+                        remove location;
+                        resolved += 1;
+                    }
+                    case .EXTENDS; {
+                        near := table_find_pointer(*locations, rule.a);
+                        if !near.resolved continue rule;
+                        far := table_find_pointer(*locations, rule.b);
+                        if !far.resolved continue rule;
+                        location.pos = 2 * near.pos - far.pos;
                         location.resolved = true;
                         remove location;
                         resolved += 1;
