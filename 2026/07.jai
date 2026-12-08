@@ -4,10 +4,11 @@ day7 :: (input: string) -> string, string
         rules : [..]Rule;
         pos : Vector2;
         resolved := false;
+        aliases : [..]*Location;
     }
     
     Rule :: struct {
-        type : enum { OFFSET; BETWEEN; EXTENDS; ALIAS; };
+        type : enum { OFFSET; BETWEEN; EXTENDS; };
         a_id, b_id : string;
         a, b : *Location;
         delta : Vector2;
@@ -77,6 +78,7 @@ day7 :: (input: string) -> string, string
         }
     }
 
+    // Pre-pass to hook up pointers to avoid lots of table lookups later
     for * location, id: locations {
         for * rule: location.rules {
             if rule.a_id then rule.a = table_find_pointer(*locations, rule.a_id);
@@ -84,15 +86,54 @@ day7 :: (input: string) -> string, string
         }
     }
 
-    // TODO: add a pass looking for aliases
+    // Find aliases
+    for * location: locations {
+        for * rule: location.rules {
+            if rule.type == {
+                case .OFFSET; {
+                    for * other_location: locations {
+                        if location == other_location continue;
+                        for * other_rule: other_location.rules {
+                            if rule.type  != other_rule.type   continue;
+                            if rule.a     != other_rule.a      continue;
+                            if rule.delta != other_rule.delta  continue;
+                            array_add_if_unique(*location.aliases, other_location);
+                        }
+                    }
+                }
+                case .BETWEEN; {
+                    for * other_location: locations {
+                        if location == other_location continue;
+                        for * other_rule: other_location.rules {
+                            if rule.type  != other_rule.type   continue;
+                            if (rule.a == other_rule.a && rule.b == other_rule.b) ||
+                               (rule.a == other_rule.b && rule.b == other_rule.a) {
+                                array_add_if_unique(*location.aliases, other_location);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
+    // Collect any unresolved locations
     unresolved : [..]*Location;
     for * locations if it.resolved == false array_add(*unresolved, it);
 
+    // Keep trying to resolve rules until nothing changes
     while true {
         resolved := 0;
 
         for location: unresolved {
+            for alias: location.aliases {
+                if !alias.resolved continue;
+                location.pos = alias.pos;
+                location.resolved = true;
+                resolved += 1;
+                remove location;
+                continue location;
+            }
             for * rule: location.rules {
                 if #complete rule.type == {
                     case .OFFSET; {
@@ -100,8 +141,9 @@ day7 :: (input: string) -> string, string
                         if !other.resolved continue rule;
                         location.pos = other.pos + rule.delta;
                         location.resolved = true;
-                        remove location;
                         resolved += 1;
+                        remove location;
+                        continue location;
                     }
                     case .BETWEEN; {
                         a := rule.a;
@@ -110,8 +152,9 @@ day7 :: (input: string) -> string, string
                         if !b.resolved continue rule;
                         location.pos = 0.5 * (a.pos + b.pos);
                         location.resolved = true;
-                        remove location;
                         resolved += 1;
+                        remove location;
+                        continue location;
                     }
                     case .EXTENDS; {
                         near := rule.a;
@@ -120,16 +163,9 @@ day7 :: (input: string) -> string, string
                         if !far.resolved continue rule;
                         location.pos = 2 * near.pos - far.pos;
                         location.resolved = true;
-                        remove location;
                         resolved += 1;
-                    }
-                    case .ALIAS; {
-                        other := rule.a;
-                        if !other.resolved continue rule;
-                        location.pos = other.pos;
-                        location.resolved = true;
                         remove location;
-                        resolved += 1;
+                        continue location;
                     }
                 } 
             }
@@ -138,7 +174,7 @@ day7 :: (input: string) -> string, string
         if resolved == 0 break;
     }
 
-    print("%\n", unresolved.count);
+    // print("%\n", unresolved.count);
 
     shovel := table_find_pointer(*locations, "SHOVEL");
     x      := table_find_pointer(*locations, "X");
