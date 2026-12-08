@@ -8,7 +8,8 @@ day7 :: (input: string) -> string, string
     
     Rule :: struct {
         type : enum { OFFSET; BETWEEN; EXTENDS; };
-        a, b : string; // a for offset, a and b for between and extends
+        a_id, b_id : string; // a for offset, a and b for between and extends
+        a, b : *Location;
         delta : Vector2;
     }
 
@@ -19,23 +20,23 @@ day7 :: (input: string) -> string, string
         rule := array_add(*location.rules);
         rule.type = .OFFSET;
         rule.delta = delta;
-        rule.a = dst;
+        rule.a_id = dst;
     }
 
     add_between_rule :: (src: string, a: string, b: string) #expand {
         location := find_or_add(*locations, src);
         rule := array_add(*location.rules);
         rule.type = .BETWEEN;
-        rule.a = a;
-        rule.b = b;
+        rule.a_id = a;
+        rule.b_id = b;
     }
 
     add_extends_rule :: (src: string, near: string, far: string) #expand {
         location := find_or_add(*locations, src);
         rule := array_add(*location.rules);
         rule.type = .EXTENDS;
-        rule.a = near;
-        rule.b = far;
+        rule.a_id = near;
+        rule.b_id = far;
     }
 
     for split(trim_right(input), "\n") {
@@ -76,7 +77,12 @@ day7 :: (input: string) -> string, string
         }
     }
 
-    // TODO: add a pass which hooks up pointers between Locations rather than repeated table_find_pointer
+    for * location, id: locations {
+        for * rule: location.rules {
+            if rule.a_id then rule.a = table_find_pointer(*locations, rule.a_id);
+            if rule.b_id then rule.b = table_find_pointer(*locations, rule.b_id);
+        }
+    }
 
     unresolved : [..]*Location;
     for * locations if it.resolved == false array_add(*unresolved, it);
@@ -85,10 +91,10 @@ day7 :: (input: string) -> string, string
         resolved := 0;
 
         for location: unresolved {
-            for rule: location.rules {
+            for * rule: location.rules {
                 if #complete rule.type == {
                     case .OFFSET; {
-                        other := table_find_pointer(*locations, rule.a);
+                        other := rule.a;
                         if !other.resolved continue rule;
                         location.pos = other.pos + rule.delta;
                         location.resolved = true;
@@ -96,9 +102,9 @@ day7 :: (input: string) -> string, string
                         resolved += 1;
                     }
                     case .BETWEEN; {
-                        a := table_find_pointer(*locations, rule.a);
+                        a := rule.a;
                         if !a.resolved continue rule;
-                        b := table_find_pointer(*locations, rule.b);
+                        b := rule.b;
                         if !b.resolved continue rule;
                         location.pos = 0.5 * (a.pos + b.pos);
                         location.resolved = true;
@@ -106,9 +112,9 @@ day7 :: (input: string) -> string, string
                         resolved += 1;
                     }
                     case .EXTENDS; {
-                        near := table_find_pointer(*locations, rule.a);
+                        near := rule.a;
                         if !near.resolved continue rule;
-                        far := table_find_pointer(*locations, rule.b);
+                        far := rule.b;
                         if !far.resolved continue rule;
                         location.pos = 2 * near.pos - far.pos;
                         location.resolved = true;
@@ -121,6 +127,8 @@ day7 :: (input: string) -> string, string
 
         if resolved == 0 break;
     }
+
+    // print("%\n", unresolved.count);
 
     shovel := table_find_pointer(*locations, "SHOVEL");
     x      := table_find_pointer(*locations, "X");
