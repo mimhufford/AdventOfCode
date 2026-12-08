@@ -7,8 +7,8 @@ day7 :: (input: string) -> string, string
     }
     
     Rule :: struct {
-        type : enum { OFFSET; BETWEEN; EXTENDS; };
-        a_id, b_id : string; // a for offset, a and b for between and extends
+        type : enum { OFFSET; BETWEEN; EXTENDS; ALIAS; };
+        a_id, b_id : string;
         a, b : *Location;
         delta : Vector2;
     }
@@ -84,6 +84,8 @@ day7 :: (input: string) -> string, string
         }
     }
 
+    // TODO: add a pass looking for aliases
+
     unresolved : [..]*Location;
     for * locations if it.resolved == false array_add(*unresolved, it);
 
@@ -121,6 +123,14 @@ day7 :: (input: string) -> string, string
                         remove location;
                         resolved += 1;
                     }
+                    case .ALIAS; {
+                        other := rule.a;
+                        if !other.resolved continue rule;
+                        location.pos = other.pos;
+                        location.resolved = true;
+                        remove location;
+                        resolved += 1;
+                    }
                 } 
             }
         }
@@ -128,7 +138,7 @@ day7 :: (input: string) -> string, string
         if resolved == 0 break;
     }
 
-    // print("%\n", unresolved.count);
+    print("%\n", unresolved.count);
 
     shovel := table_find_pointer(*locations, "SHOVEL");
     x      := table_find_pointer(*locations, "X");
