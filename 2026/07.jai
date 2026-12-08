@@ -2,24 +2,23 @@ day7 :: (input: string) -> string, string
 {
     Location :: struct {
         rules : [..]Rule;
-        x, y : float;
+        pos : Vector2;
         resolved := false;
     }
     
     Rule :: struct {
         type : enum { OFFSET; BETWEEN; };
         a, b : string; // a for offset, a and b for between
-        dx, dy : float;
+        delta : Vector2;
     }
 
     locations : Table(string, Location);
 
-    add_offset_rule :: (src: string, dst: string, dx: float, dy: float) #expand {
+    add_offset_rule :: (src: string, dst: string, delta: Vector2) #expand {
         location := find_or_add(*locations, src);
         rule := array_add(*location.rules);
         rule.type = .OFFSET;
-        rule.dx = dx;
-        rule.dy = dy;
+        rule.delta = delta;
         rule.a = dst;
     }
 
@@ -31,22 +30,23 @@ day7 :: (input: string) -> string, string
             case "a"; {
                 location := find_or_add(*locations, id);
                 read_word(*it); // at
-                location.x = read_s64(*it).(float);
+                location.pos.x = read_s64(*it).(float);
                 advance(*it); // ,
-                location.y = read_s64(*it).(float);
+                location.pos.y = read_s64(*it).(float);
                 location.resolved = true;
             }
             case "+"; #through;
             case "-"; {
+                delta : Vector2;
                 if it[0] == "+" advance(*it);
-                dx := read_s64(*it).(float);
+                delta.x = read_s64(*it).(float);
                 advance(*it); // ,
                 if it[0] == "+" advance(*it);
-                dy := read_s64(*it).(float);
+                delta.y = read_s64(*it).(float);
                 from := read_word(*it);
                 dst := read_word(*it);
-                add_offset_rule(id, dst, +dx, +dy);
-                add_offset_rule(dst, id, -dx, -dy);
+                add_offset_rule(id, dst,  delta);
+                add_offset_rule(dst, id, -delta);
             }
             case "b"; {
                 // TODO: add related rules
@@ -73,8 +73,7 @@ day7 :: (input: string) -> string, string
                     case .OFFSET; {
                         other := table_find_pointer(*locations, rule.a);
                         if !other.resolved continue rule;
-                        location.x = other.x + rule.dx;
-                        location.y = other.y + rule.dy;
+                        location.pos = other.pos + rule.delta;
                         location.resolved = true;
                         remove location;
                         resolved += 1;
@@ -86,8 +85,7 @@ day7 :: (input: string) -> string, string
                         b := table_find_pointer(*locations, rule.b);
                         if !b continue rule; // temporary
                         if !b.resolved continue rule;
-                        location.x = 0.5 * (a.x + b.x);
-                        location.y = 0.5 * (a.y + b.y);
+                        location.pos = 0.5 * (a.pos + b.pos);
                         location.resolved = true;
                         remove location;
                         resolved += 1;
@@ -102,8 +100,8 @@ day7 :: (input: string) -> string, string
     shovel := table_find_pointer(*locations, "SHOVEL");
     x      := table_find_pointer(*locations, "X");
 
-    part1 := tprint("%,%", shovel.x, shovel.y);
-    part2 := tprint("%,%", x.x, x.y);
+    part1 := tprint("%,%", shovel.pos.x, shovel.pos.y);
+    part2 := tprint("%,%", x.pos.x, x.pos.y);
 
     return tprint("%", part1), tprint("%", part2);
 }
