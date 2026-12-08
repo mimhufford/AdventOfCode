@@ -76,6 +76,8 @@ day7 :: (input: string) -> string, string
         }
     }
 
+    // TODO: add a pass which hooks up pointers between Locations rather than repeated table_find_pointer
+
     unresolved : [..]*Location;
     for * locations if it.resolved == false array_add(*unresolved, it);
 
