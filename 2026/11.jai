@@ -62,15 +62,15 @@ forwards :: (program: []Operation) -> s64 {
     return acc;
 }
 
+// TODO: this would work but there are too many possible values, need to use ranges?
 backwards :: (program: []Operation) -> s64 {
-    outputs : [..]s64;
-    inputs : [..]s64;
+    inputs, outputs : Table(s64, u8);
 
-    array_add(*outputs, 2026);
+    find_or_add(*outputs, 2026);
 
     for < op: program {
         print("STEP: %, considering: %\n", it_index, outputs.count);
-        for value: outputs {
+        for _, value: outputs {
             input := 0;
 
             if op.type == {
@@ -78,19 +78,17 @@ backwards :: (program: []Operation) -> s64 {
                 case .X_SUB_ACC; input = op.x - value;
             }
 
-            array_add_if_unique(*inputs, input);
+            find_or_add(*inputs, input);
 
             if op.condition == {
-                case .ACC_LT_Y; array_add_if_unique(*inputs, value);
-                case .ACC_GT_Y; array_add_if_unique(*inputs, value);
+                case .ACC_LT_Y; find_or_add(*inputs, value);
+                case .ACC_GT_Y; find_or_add(*inputs, value);
             }
         }
 
-        array_reset_keeping_memory(*outputs);
+        table_reset_keeping_memory(*outputs);
         outputs, inputs = inputs, outputs;
     }
 
     return outputs.count;
 }
-
-// 4205568 is too low
