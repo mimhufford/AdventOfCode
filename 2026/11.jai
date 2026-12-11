@@ -69,23 +69,28 @@ backwards :: (program: []Operation) -> s64 {
     array_add(*outputs, 2026);
 
     for < op: program {
-        print("== % ==\n", op);
+        print("STEP: %, considering: %\n", it_index, outputs.count);
         for value: outputs {
-            print(" - %\n", value);
+            input := 0;
+
             if op.type == {
-                case .X_ADD_ACC; {
-                    input := value - op.x;
-                    print(" input for % would have been %\n", value, input);
-                }
-                case .X_SUB_ACC; {
-                    input := op.x - value;
-                    print(" input for % would have been %\n", value, input);
-                }
+                case .X_ADD_ACC; input = value - op.x;
+                case .X_SUB_ACC; input = op.x - value;
+            }
+
+            array_add_if_unique(*inputs, input);
+
+            if op.condition == {
+                case .ACC_LT_Y; array_add_if_unique(*inputs, value);
+                case .ACC_GT_Y; array_add_if_unique(*inputs, value);
             }
         }
 
-        break;
+        array_reset_keeping_memory(*outputs);
+        outputs, inputs = inputs, outputs;
     }
 
-    return inputs.count;
+    return outputs.count;
 }
+
+// 4205568 is too low
