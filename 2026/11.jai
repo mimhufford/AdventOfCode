@@ -1,37 +1,59 @@
 day11 :: (input: string) -> string, string
 {
-    acc := 2026;
-    
+    program : [..]Operation;
+
     for split(trim_right(input), "\n") {
+        op := array_add(*program);
         advance(*it, 6);
 
-        potential_new_acc := acc;
-
         if it[0] == "a" {
+            op.type = .X_ADD_ACC;
             advance(*it, 6);
-            amount := read_s64(*it);
-            potential_new_acc = amount + acc;
+            op.x = read_s64(*it);
         } else {
-            amount := read_s64(*it);
-            potential_new_acc = amount - acc;
+            op.type = .X_SUB_ACC;
+            op.x = read_s64(*it);
             advance(*it, 5);
             if it advance(*it);
         }
 
-        perform := true;
-
         if it {
             advance(*it, 7);
-            op := read_word(*it);
-            amount := read_s64(*it);
-            perform = ifx op == "<" then acc < amount else acc > amount;
+            op.condition = ifx read_word(*it) == "<" then .ACC_LT_Y else .ACC_GT_Y;
+            op.y = read_s64(*it);
         }
-
-        if perform acc = potential_new_acc;
     }
-    
-    part1 := acc;
+
+    part1 := forwards(program);
     part2 := 0;
 
     return tprint("%", part1), tprint("%", part2);
+}
+
+#scope_file
+
+Operation :: struct {
+    type : enum u8 { X_ADD_ACC; X_SUB_ACC; };
+    condition : enum u8 { NONE; ACC_GT_Y; ACC_LT_Y; }; 
+    x, y : s64;
+}
+
+forwards :: (program: []Operation) -> s64 {
+    acc := 2026;
+    
+    for op: program {
+
+        if op.condition == {
+            case .NONE;
+            case .ACC_GT_Y; if acc <= op.y continue;
+            case .ACC_LT_Y; if acc >= op.y continue;
+        }
+        
+        if op.type == {
+            case .X_ADD_ACC; acc = op.x + acc;
+            case .X_SUB_ACC; acc = op.x - acc;
+        }
+    }
+
+    return acc;
 }
