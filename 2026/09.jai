@@ -29,6 +29,49 @@ day9 :: (input: string) -> string, string
         return false, false;
     }
 
+    resolve_forced_traces :: () #expand {
+        while true {
+            changed := false;
+
+            for y: 0..height-1 {
+                for x: 0..width-1 {
+                    if map[y][x] != "." continue;
+                    lb, lo := neighbour_state(x, y, -1,  0);
+                    rb, ro := neighbour_state(x, y, +1,  0);
+                    ub, uo := neighbour_state(x, y,  0, -1);
+                    db, do := neighbour_state(x, y,  0, +1);
+                    if lb && ub { map[y][x] = "F"; changed = true; }
+                    if lb && db { map[y][x] = "L"; changed = true; }
+                    if rb && ub { map[y][x] = "7"; changed = true; }
+                    if rb && db { map[y][x] = "J"; changed = true; }
+                    if lb && rb { map[y][x] = "|"; changed = true; }
+                    if ub && db { map[y][x] = "-"; changed = true; }
+                    if lo && uo { map[y][x] = "J"; changed = true; }
+                    if lo && do { map[y][x] = "7"; changed = true; }
+                    if ro && uo { map[y][x] = "L"; changed = true; }
+                    if ro && do { map[y][x] = "F"; changed = true; }
+                    if lo && ro { map[y][x] = "-"; changed = true; }
+                    if uo && do { map[y][x] = "|"; changed = true; }
+                }
+            }
+
+            if !changed break;
+        }
+    }
+
+
+    resolve_forced_traces();
+    part1 := 0;
+    for y: 0..height-1 for x: 0..width-1 part1 += microseconds[map[y][x]] * (1 + y + 1000 * x);
+    
+    // for map print("%\n", it);
+
+    // loop over unresolved tiles
+    // if it doesn't have an open neighbour then continue
+    // if it has 2 possible directions it could go in (i.e not blocked & not open)
+    // - walk the path that it definitely connects to until it gets to another unresolved tile
+    // - if the new unresolved tile is adjacent to the first unresolved tile then it can't connect that way
+
     while true {
         changed := false;
 
@@ -39,28 +82,32 @@ day9 :: (input: string) -> string, string
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
-                if lb && ub { map[y][x] = "F"; changed = true; }
-                if lb && db { map[y][x] = "L"; changed = true; }
-                if rb && ub { map[y][x] = "7"; changed = true; }
-                if rb && db { map[y][x] = "J"; changed = true; }
-                if lb && rb { map[y][x] = "|"; changed = true; }
-                if ub && db { map[y][x] = "-"; changed = true; }
-                if lo && uo { map[y][x] = "J"; changed = true; }
-                if lo && do { map[y][x] = "7"; changed = true; }
-                if ro && uo { map[y][x] = "L"; changed = true; }
-                if ro && do { map[y][x] = "F"; changed = true; }
-                if lo && ro { map[y][x] = "-"; changed = true; }
-                if uo && do { map[y][x] = "|"; changed = true; }
+
+                possible_directions : [..] struct {dx: s8; dy: s8; };
+                if !lb && !lo array_add(*possible_directions, {-1, 0});
+                if !rb && !ro array_add(*possible_directions, {+1, 0});
+                if !ub && !uo array_add(*possible_directions, {0, -1});
+                if !db && !do array_add(*possible_directions, {0, +1});
+
+                if possible_directions.count > 2 continue;
+
+                // print("%, %\n", x, y);
+                // print("  possible directions:\n");
+                // for possible_directions {
+                    // print("  - (%, %)\n", it.dx, it.dy);
+                // }
+
+                if      lo {} // walk back along the left path
+                else if ro {} // walk back along the right path
+                else if uo {} // walk back along the up path
+                else if do {} // walk back along the down path
             }
         }
 
         if !changed break;
     }
-
-    part1 := 0;
     part2 := 0;
 
-    for y: 0..height-1 for x: 0..width-1 part1 += microseconds[map[y][x]] * (1 + y + 1000 * x);
 
     return tprint("%", part1), tprint("%", part2);
 }
