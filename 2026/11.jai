@@ -1,5 +1,21 @@
 day11 :: (input: string) -> string, string
 {
+    program := parse_input(input);
+    part1 := forwards(program);
+    part2 := 0;
+
+    return tprint("%", part1), tprint("%", part2);
+}
+
+#scope_file
+
+Operation :: struct {
+    type : enum u8 { X_ADD_ACC; X_SUB_ACC; };
+    condition : enum u8 { NONE; ACC_GT_Y; ACC_LT_Y; }; 
+    x, y : s64;
+}
+
+parse_input :: (input: string) -> []Operation {
     program : [..]Operation;
 
     for split(trim_right(input), "\n") {
@@ -24,18 +40,7 @@ day11 :: (input: string) -> string, string
         }
     }
 
-    part1 := forwards(program);
-    part2 := 0;
-
-    return tprint("%", part1), tprint("%", part2);
-}
-
-#scope_file
-
-Operation :: struct {
-    type : enum u8 { X_ADD_ACC; X_SUB_ACC; };
-    condition : enum u8 { NONE; ACC_GT_Y; ACC_LT_Y; }; 
-    x, y : s64;
+    return program;
 }
 
 forwards :: (program: []Operation) -> s64 {
