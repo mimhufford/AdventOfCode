@@ -2,7 +2,7 @@ day11 :: (input: string) -> string, string
 {
     program := parse_input(input);
     part1 := forwards(program);
-    part2 := 0;
+    part2 := backwards(program);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -47,7 +47,6 @@ forwards :: (program: []Operation) -> s64 {
     acc := 2026;
     
     for op: program {
-
         if op.condition == {
             case .NONE;
             case .ACC_GT_Y; if acc <= op.y continue;
@@ -61,4 +60,32 @@ forwards :: (program: []Operation) -> s64 {
     }
 
     return acc;
+}
+
+backwards :: (program: []Operation) -> s64 {
+    outputs : [..]s64;
+    inputs : [..]s64;
+
+    array_add(*outputs, 2026);
+
+    for < op: program {
+        print("== % ==\n", op);
+        for value: outputs {
+            print(" - %\n", value);
+            if op.type == {
+                case .X_ADD_ACC; {
+                    input := value - op.x;
+                    print(" input for % would have been %\n", value, input);
+                }
+                case .X_SUB_ACC; {
+                    input := op.x - value;
+                    print(" input for % would have been %\n", value, input);
+                }
+            }
+        }
+
+        break;
+    }
+
+    return inputs.count;
 }
