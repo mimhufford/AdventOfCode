@@ -88,6 +88,8 @@ day7 :: (input: string) -> string, string
     return part1, part2;
 }
 
+#scope_file
+
 gauss_elimination :: (A: [][]float64, b: []float64, eps: float64 = 0.000000001) -> s64, []float64 {
     n := A.count;
     assert(A.count == b.count);
