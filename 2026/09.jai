@@ -1,5 +1,7 @@
 day9 :: (input: string) -> string, string
 {
+    V2 :: struct { x: s8; y: s8; };
+
     microseconds : [256]s8;
     microseconds[#char "|"] = 2;
     microseconds[#char "-"] = 3;
@@ -74,9 +76,7 @@ day9 :: (input: string) -> string, string
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
 
-                Direction :: struct { dx: s8; dy: s8; };
-
-                possible_directions : [..]Direction;
+                possible_directions : [..]V2;
                 if !lb && !lo array_add(*possible_directions, {-1, 0});
                 if !rb && !ro array_add(*possible_directions, {+1, 0});
                 if !ub && !uo array_add(*possible_directions, {0, -1});
@@ -85,14 +85,14 @@ day9 :: (input: string) -> string, string
                 if possible_directions.count > 2 continue;
                 assert(possible_directions.count == 2);
 
-                connected_direction : Direction;
+                connected_direction : V2;
                 if lo connected_direction = {-1, 0};
                 if ro connected_direction = {+1, 0};
                 if uo connected_direction = {0, -1};
                 if do connected_direction = {0, +1};
 
-                curr_x := x + connected_direction.dx;
-                curr_y := y + connected_direction.dy;
+                curr_x := x + connected_direction.x;
+                curr_y := y + connected_direction.y;
                 curr_d := connected_direction;
 
                 while true {
@@ -101,53 +101,53 @@ day9 :: (input: string) -> string, string
                         case "|"; // nothing to do
                         case "-"; // nothing to do
                         case "F"; {
-                            if curr_d.dx == -1 {
-                                curr_d.dx = 0;
-                                curr_d.dy = 1;
+                            if curr_d.x == -1 {
+                                curr_d.x = 0;
+                                curr_d.y = 1;
                             } else {
-                                curr_d.dx = 1;
-                                curr_d.dy = 0;
+                                curr_d.x = 1;
+                                curr_d.y = 0;
                             }
                         }
                         case "7"; {
-                            if curr_d.dx == 1 {
-                                curr_d.dx = 0;
-                                curr_d.dy = 1;
+                            if curr_d.x == 1 {
+                                curr_d.x = 0;
+                                curr_d.y = 1;
                             } else {
-                                curr_d.dx = -1;
-                                curr_d.dy = 0;
+                                curr_d.x = -1;
+                                curr_d.y = 0;
                             }
                         }
                         case "L"; {
-                            if curr_d.dx == -1 {
-                                curr_d.dx = 0;
-                                curr_d.dy = -1;
+                            if curr_d.x == -1 {
+                                curr_d.x = 0;
+                                curr_d.y = -1;
                             } else {
-                                curr_d.dx = 1;
-                                curr_d.dy = 0;
+                                curr_d.x = 1;
+                                curr_d.y = 0;
                             }
                         }
                         case "J"; {
-                            if curr_d.dx == 1 {
-                                curr_d.dx = 0;
-                                curr_d.dy = -1;
+                            if curr_d.x == 1 {
+                                curr_d.x = 0;
+                                curr_d.y = -1;
                             } else {
-                                curr_d.dx = -1;
-                                curr_d.dy = 0;
+                                curr_d.x = -1;
+                                curr_d.y = 0;
                             }
                         }
                         case; assert(false);
                     }
-                    curr_x, curr_y += curr_d.dx, curr_d.dy;
+                    curr_x, curr_y += curr_d.x, curr_d.y;
                 }
 
                 if abs(curr_x - x) + abs(curr_y - y) == 1 {
                     chosen_direction := possible_directions[0];
-                    if chosen_direction.dx == curr_x - x && chosen_direction.dy == curr_y - y {
+                    if chosen_direction.x == curr_x - x && chosen_direction.y == curr_y - y {
                         chosen_direction = possible_directions[1];
                     }
 
-                    map[y][x] = get_char_for_directions(chosen_direction.dx, chosen_direction.dy, connected_direction.dx, connected_direction.dy);
+                    map[y][x] = get_char_for_directions(chosen_direction.x, chosen_direction.y, connected_direction.x, connected_direction.y);
 
                     changed = true;
                     break y;
