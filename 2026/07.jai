@@ -1,6 +1,15 @@
 day7 :: (input: string) -> string, string
 {
+    Rule :: struct {
+        type : enum { AT; OFFSET; BETWEEN; };
+        id : s64;
+        x, y : s64;
+        a_id : s64;
+        b_id : s64;
+    };
+
     locations: Table(string, s64);
+    rules : [..]Rule;
 
     intern :: (id: string) -> s64 #expand {
         loc, new := find_or_add(*locations, id);
@@ -8,31 +17,8 @@ day7 :: (input: string) -> string, string
         return loc.*;
     }
 
-    At :: struct {
-        id : s64;
-        x : s64;
-        y : s64;
-    };
-
-    From :: struct {
-        id : s64;
-        t : s64;
-        dx : s64;
-        dy : s64;
-    };
-
-    Between :: struct {
-        id : s64;
-        a : s64;
-        b : s64;
-    };
-
-    ats : [..]At;
-    froms : [..]From;
-    betweens : [..]Between;
-
     for split(trim_right(input), "\n") {
-        id := read_word(*it);
+        id := intern(read_word(*it));
         read_word(*it); // is
     
         if it[0] == {
@@ -41,7 +27,7 @@ day7 :: (input: string) -> string, string
                 x := read_s64(*it);
                 advance(*it); // ,
                 y := read_s64(*it);
-                array_add(*ats, {intern(id), x, y});
+                array_add(*rules, { type = .AT, id = id, x = x, y = y});
             }
             case "+"; #through;
             case "-"; {
@@ -51,25 +37,23 @@ day7 :: (input: string) -> string, string
                 if it[0] == "+" advance(*it);
                 y := read_s64(*it);
                 read_word(*it); // from
-                dst := read_word(*it);
-                array_add(*froms, {intern(id), intern(dst), x, y});
+                dst := intern(read_word(*it));
+                array_add(*rules, { type = .OFFSET, id = id, a_id = dst, x = x, y = y});
             }
             case "b"; {
                 read_word(*it); // between
-                a := read_word(*it);
+                a := intern(read_word(*it));
                 read_word(*it); // and
-                b := read_word(*it);
-                array_add(*betweens, {intern(id), intern(a), intern(b)});
+                b := intern(read_word(*it));
+                array_add(*rules, { type = .BETWEEN, id = id, a_id = a, b_id = b});
             }
         }
     }
 
-    // One unknown per location; x and y coordinates are solved independently.
+    // One unknown per location; x and y coordinates are solved independently
     n_cols := locations.count;
-    Ax: [..][]float64;
-    Ay: [..][]float64;
-    bx: [..]float64;
-    by: [..]float64;
+    Ax, Ay: [..][]float64;
+    bx, by: [..]float64;
 
     add_row :: (coefs: [] struct {col: s64; v: float64;}, vx: float64, vy: float64) #expand {
         rx := NewArray(n_cols, float64);
@@ -84,12 +68,13 @@ day7 :: (input: string) -> string, string
         array_add(*by, vy);
     }
 
-    // s = (x, y)
-    for ats add_row(.[.{it.id, 1}], xx it.x, xx it.y);
-    // s - t = (dx, dy)
-    for froms add_row(.[.{it.id, 1}, .{it.t, -1}], xx it.dx, xx it.dy);
-    // 2s - a - b = 0
-    for betweens add_row(.[.{it.id, 2}, .{it.a, -1}, .{it.b, -1}], 0, 0);
+    for rules {
+        if it.type == {
+            case .AT;       add_row(.[.{it.id, 1}], xx it.x, xx it.y);                       // s = (x, y)
+            case .OFFSET;   add_row(.[.{it.id, 1}, .{it.a_id, -1}], xx it.x, xx it.y);       // s - t = (dx, dy)
+            case .BETWEEN;  add_row(.[.{it.id, 2}, .{it.a_id, -1}, .{it.b_id, -1}], 0, 0);   // 2s - a - b = 0
+        }
+    }
 
     rank_x, sol_x := gauss_elimination(Ax, bx);
     rank_y, sol_y := gauss_elimination(Ay, by);
