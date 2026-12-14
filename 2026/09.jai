@@ -62,12 +62,6 @@ day9 :: (input: string) -> string, string
 
     for map print("%\n", it);
 
-    // loop over unresolved tiles
-    // if it doesn't have an open neighbour then continue
-    // if it has 2 possible directions it could go in (i.e not blocked & not open)
-    // - walk the path that it definitely connects to until it gets to another unresolved tile
-    // - if the new unresolved tile is adjacent to the first unresolved tile then it can't connect that way
-
     while true {
         changed := false;
 
@@ -88,21 +82,23 @@ day9 :: (input: string) -> string, string
                 if !db && !do array_add(*possible_directions, {0, +1});
 
                 if possible_directions.count > 2 continue;
+                assert(possible_directions.count == 2);
 
-                backtrack_direction : Direction;
-                if lo backtrack_direction = {-1, 0};
-                if ro backtrack_direction = {+1, 0};
-                if uo backtrack_direction = {0, -1};
-                if do backtrack_direction = {0, +1};
+                connected_direction : Direction;
+                if lo connected_direction = {-1, 0};
+                if ro connected_direction = {+1, 0};
+                if uo connected_direction = {0, -1};
+                if do connected_direction = {0, +1};
 
                 print("%, %\n", x, y);
-                print("  connected in direction: (%, %)\n", backtrack_direction.dx, backtrack_direction.dy);
+                print("  connected in direction: (%, %)\n", connected_direction.dx, connected_direction.dy);
                 print("  possible directions:\n");
                 for possible_directions print("  - (%, %)\n", it.dx, it.dy);
                 print("\n");
 
-                curr_x := x + backtrack_direction.dx;
-                curr_y := y + backtrack_direction.dy;
+                curr_x := x + connected_direction.dx;
+                curr_y := y + connected_direction.dy;
+                curr_d := connected_direction;
 
                 while true {
                     print("= travelled to (%,%)\n", curr_x, curr_y);
@@ -111,48 +107,58 @@ day9 :: (input: string) -> string, string
                         case "|"; // nothing to do
                         case "-"; // nothing to do
                         case "F"; {
-                            if backtrack_direction.dx == -1 {
-                                backtrack_direction.dx = 0;
-                                backtrack_direction.dy = 1;
+                            if curr_d.dx == -1 {
+                                curr_d.dx = 0;
+                                curr_d.dy = 1;
                             } else {
-                                backtrack_direction.dx = 1;
-                                backtrack_direction.dy = 0;
+                                curr_d.dx = 1;
+                                curr_d.dy = 0;
                             }
                         }
                         case "7"; {
-                            if backtrack_direction.dx == 1 {
-                                backtrack_direction.dx = 0;
-                                backtrack_direction.dy = 1;
+                            if curr_d.dx == 1 {
+                                curr_d.dx = 0;
+                                curr_d.dy = 1;
                             } else {
-                                backtrack_direction.dx = -1;
-                                backtrack_direction.dy = 0;
+                                curr_d.dx = -1;
+                                curr_d.dy = 0;
                             }
                         }
                         case "L"; {
-                            if backtrack_direction.dx == -1 {
-                                backtrack_direction.dx = 0;
-                                backtrack_direction.dy = -1;
+                            if curr_d.dx == -1 {
+                                curr_d.dx = 0;
+                                curr_d.dy = -1;
                             } else {
-                                backtrack_direction.dx = 1;
-                                backtrack_direction.dy = 0;
+                                curr_d.dx = 1;
+                                curr_d.dy = 0;
                             }
                         }
                         case "J"; {
-                            if backtrack_direction.dx == 1 {
-                                backtrack_direction.dx = 0;
-                                backtrack_direction.dy = -1;
+                            if curr_d.dx == 1 {
+                                curr_d.dx = 0;
+                                curr_d.dy = -1;
                             } else {
-                                backtrack_direction.dx = -1;
-                                backtrack_direction.dy = 0;
+                                curr_d.dx = -1;
+                                curr_d.dy = 0;
                             }
                         }
                         case; assert(false);
                     }
-                    curr_x, curr_y += backtrack_direction.dx, backtrack_direction.dy;
+                    curr_x, curr_y += curr_d.dx, curr_d.dy;
                 }
 
                 if abs(curr_x - x) + abs(curr_y - y) == 1 {
-                    print("!!!!!!!!!!!!!!!! found an elimination !!!!!!!!!!!!!!!!!!!\n");
+                    print("!!!!!! found an elimination !!!!!!\n");
+                    print("Cannot go in direction: %, %\n", curr_x - x, curr_y - y);
+
+                    chosen_direction := possible_directions[0];
+                    if chosen_direction.dx == curr_x - x && chosen_direction.dy == curr_y - y {
+                        chosen_direction = possible_directions[1];
+                    }
+
+                    print("Need to connect in dirs:\n");
+                    print(" - (%, %)\n", chosen_direction.dx, chosen_direction.dy);
+                    print(" - (%, %)\n", connected_direction.dx, connected_direction.dy);
                 }
             }
         }
