@@ -29,34 +29,37 @@ day9 :: (input: string) -> string, string
         return false, false;
     }
 
-    while true {
-        changed := false;
+    resolve_forced_traces :: () #expand {
+        while true {
+            changed := false;
 
-        for y: 0..height-1 {
-            for x: 0..width-1 {
-                if map[y][x] != "." continue;
-                lb, lo := neighbour_state(x, y, -1,  0);
-                rb, ro := neighbour_state(x, y, +1,  0);
-                ub, uo := neighbour_state(x, y,  0, -1);
-                db, do := neighbour_state(x, y,  0, +1);
-                if lb && ub { map[y][x] = "F"; changed = true; }
-                if lb && db { map[y][x] = "L"; changed = true; }
-                if rb && ub { map[y][x] = "7"; changed = true; }
-                if rb && db { map[y][x] = "J"; changed = true; }
-                if lb && rb { map[y][x] = "|"; changed = true; }
-                if ub && db { map[y][x] = "-"; changed = true; }
-                if lo && uo { map[y][x] = "J"; changed = true; }
-                if lo && do { map[y][x] = "7"; changed = true; }
-                if ro && uo { map[y][x] = "L"; changed = true; }
-                if ro && do { map[y][x] = "F"; changed = true; }
-                if lo && ro { map[y][x] = "-"; changed = true; }
-                if uo && do { map[y][x] = "|"; changed = true; }
+            for y: 0..height-1 {
+                for x: 0..width-1 {
+                    if map[y][x] != "." continue;
+                    lb, lo := neighbour_state(x, y, -1,  0);
+                    rb, ro := neighbour_state(x, y, +1,  0);
+                    ub, uo := neighbour_state(x, y,  0, -1);
+                    db, do := neighbour_state(x, y,  0, +1);
+                    if lb && ub { map[y][x] = "F"; changed = true; }
+                    if lb && db { map[y][x] = "L"; changed = true; }
+                    if rb && ub { map[y][x] = "7"; changed = true; }
+                    if rb && db { map[y][x] = "J"; changed = true; }
+                    if lb && rb { map[y][x] = "|"; changed = true; }
+                    if ub && db { map[y][x] = "-"; changed = true; }
+                    if lo && uo { map[y][x] = "J"; changed = true; }
+                    if lo && do { map[y][x] = "7"; changed = true; }
+                    if ro && uo { map[y][x] = "L"; changed = true; }
+                    if ro && do { map[y][x] = "F"; changed = true; }
+                    if lo && ro { map[y][x] = "-"; changed = true; }
+                    if uo && do { map[y][x] = "|"; changed = true; }
+                }
             }
-        }
 
-        if !changed break;
+            if !changed break;
+        }
     }
 
+    resolve_forced_traces();
     part1 := 0;
     for y: 0..height-1 for x: 0..width-1 part1 += microseconds[map[y][x]] * (1 + y + 1000 * x);
 
@@ -72,6 +75,8 @@ day9 :: (input: string) -> string, string
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
+
+                print("%, %\n", x, y);
 
                 Direction :: struct { dx: s8; dy: s8; };
 
@@ -90,7 +95,6 @@ day9 :: (input: string) -> string, string
                 if uo connected_direction = {0, -1};
                 if do connected_direction = {0, +1};
 
-                print("%, %\n", x, y);
                 print("  connected in direction: (%, %)\n", connected_direction.dx, connected_direction.dy);
                 print("  possible directions:\n");
                 for possible_directions print("  - (%, %)\n", it.dx, it.dy);
@@ -159,14 +163,42 @@ day9 :: (input: string) -> string, string
                     print("Need to connect in dirs:\n");
                     print(" - (%, %)\n", chosen_direction.dx, chosen_direction.dy);
                     print(" - (%, %)\n", connected_direction.dx, connected_direction.dy);
+
+                    print("BEFORE:\n");
+                    for map print("%\n", it);
+
+                    map[y][x] = get_char_for_directions(chosen_direction.dx, chosen_direction.dy, connected_direction.dx, connected_direction.dy);
+
+                    print("\nAFTER:\n");
+                    for map print("%\n", it);
+
+                    changed = true;
+                    break y;
                 }
             }
         }
 
-        if !changed break;
+        if changed resolve_forced_traces(); else break;
     }
-    part2 := 0;
 
+    print("\FINAL:\n");
+    for map print("%\n", it);
+
+    part2 := 0;
+    for y: 0..height-1 for x: 0..width-1 part2 += microseconds[map[y][x]] * (1 + y + 1000 * x);
 
     return tprint("%", part1), tprint("%", part2);
+}
+
+#scope_file
+
+get_char_for_directions :: (ax: s8, ay: s8, bx: s8, by: s8) -> u8 {
+    if (ax == -1 || bx == -1) && (ax == +1 || bx == +1) return "-";
+    if (ay == -1 || by == -1) && (ay == +1 || by == +1) return "|";
+    if (ax == -1 || bx == -1) && (ay == -1 || by == -1) return "J";
+    if (ax == -1 || bx == -1) && (ay == +1 || by == +1) return "7";
+    if (ax == +1 || bx == +1) && (ay == +1 || by == +1) return "F";
+    if (ax == +1 || bx == +1) && (ay == -1 || by == -1) return "L";
+    assert(false);
+    return " ";
 }
