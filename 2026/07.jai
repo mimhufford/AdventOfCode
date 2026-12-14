@@ -96,7 +96,7 @@ gauss_elimination :: (A: [][]float64, b: []float64, eps: float64 = 0.000000001) 
     m := ifx n then A[0].count else 0;
     for A assert(it.count == m);
 
-    pivot_col := NewArray(n, s64, initialize = false,, temp);
+    pivot_col := NewArray(n, s64, initialized = false,, temp);
 
     rank := 0;
     for c: 0..m - 1 {
