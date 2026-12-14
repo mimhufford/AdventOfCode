@@ -51,18 +51,18 @@ day9 :: (input: string) -> string, string
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
-                if lb && ub { map[y][x] = "F"; changed = true; }
-                if lb && db { map[y][x] = "L"; changed = true; }
-                if rb && ub { map[y][x] = "7"; changed = true; }
-                if rb && db { map[y][x] = "J"; changed = true; }
-                if lb && rb { map[y][x] = "|"; changed = true; }
-                if ub && db { map[y][x] = "-"; changed = true; }
-                if lo && uo { map[y][x] = "J"; changed = true; }
-                if lo && do { map[y][x] = "7"; changed = true; }
-                if ro && uo { map[y][x] = "L"; changed = true; }
-                if ro && do { map[y][x] = "F"; changed = true; }
-                if lo && ro { map[y][x] = "-"; changed = true; }
-                if uo && do { map[y][x] = "|"; changed = true; }
+                if      lb && ub { map[y][x] = "F"; changed = true; remove it; }
+                else if lb && db { map[y][x] = "L"; changed = true; remove it; }
+                else if rb && ub { map[y][x] = "7"; changed = true; remove it; }
+                else if rb && db { map[y][x] = "J"; changed = true; remove it; }
+                else if lb && rb { map[y][x] = "|"; changed = true; remove it; }
+                else if ub && db { map[y][x] = "-"; changed = true; remove it; }
+                else if lo && uo { map[y][x] = "J"; changed = true; remove it; }
+                else if lo && do { map[y][x] = "7"; changed = true; remove it; }
+                else if ro && uo { map[y][x] = "L"; changed = true; remove it; }
+                else if ro && do { map[y][x] = "F"; changed = true; remove it; }
+                else if lo && ro { map[y][x] = "-"; changed = true; remove it; }
+                else if uo && do { map[y][x] = "|"; changed = true; remove it; }
             }
 
             if !changed break;
