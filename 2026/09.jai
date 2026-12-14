@@ -63,8 +63,6 @@ day9 :: (input: string) -> string, string
     part1 := 0;
     for y: 0..height-1 for x: 0..width-1 part1 += microseconds[map[y][x]] * (1 + y + 1000 * x);
 
-    for map print("%\n", it);
-
     while true {
         changed := false;
 
@@ -75,8 +73,6 @@ day9 :: (input: string) -> string, string
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
-
-                print("%, %\n", x, y);
 
                 Direction :: struct { dx: s8; dy: s8; };
 
@@ -95,19 +91,13 @@ day9 :: (input: string) -> string, string
                 if uo connected_direction = {0, -1};
                 if do connected_direction = {0, +1};
 
-                print("  connected in direction: (%, %)\n", connected_direction.dx, connected_direction.dy);
-                print("  possible directions:\n");
-                for possible_directions print("  - (%, %)\n", it.dx, it.dy);
-                print("\n");
-
                 curr_x := x + connected_direction.dx;
                 curr_y := y + connected_direction.dy;
                 curr_d := connected_direction;
 
                 while true {
-                    print("= travelled to (%,%)\n", curr_x, curr_y);
                     if map[curr_y][curr_x] == {
-                        case "."; print("end\n"); break;
+                        case "."; break;
                         case "|"; // nothing to do
                         case "-"; // nothing to do
                         case "F"; {
@@ -152,25 +142,12 @@ day9 :: (input: string) -> string, string
                 }
 
                 if abs(curr_x - x) + abs(curr_y - y) == 1 {
-                    print("!!!!!! found an elimination !!!!!!\n");
-                    print("Cannot go in direction: %, %\n", curr_x - x, curr_y - y);
-
                     chosen_direction := possible_directions[0];
                     if chosen_direction.dx == curr_x - x && chosen_direction.dy == curr_y - y {
                         chosen_direction = possible_directions[1];
                     }
 
-                    print("Need to connect in dirs:\n");
-                    print(" - (%, %)\n", chosen_direction.dx, chosen_direction.dy);
-                    print(" - (%, %)\n", connected_direction.dx, connected_direction.dy);
-
-                    print("BEFORE:\n");
-                    for map print("%\n", it);
-
                     map[y][x] = get_char_for_directions(chosen_direction.dx, chosen_direction.dy, connected_direction.dx, connected_direction.dy);
-
-                    print("\nAFTER:\n");
-                    for map print("%\n", it);
 
                     changed = true;
                     break y;
@@ -180,9 +157,6 @@ day9 :: (input: string) -> string, string
 
         if changed resolve_forced_traces(); else break;
     }
-
-    print("\FINAL:\n");
-    for map print("%\n", it);
 
     part2 := 0;
     for y: 0..height-1 for x: 0..width-1 part2 += microseconds[map[y][x]] * (1 + y + 1000 * x);
