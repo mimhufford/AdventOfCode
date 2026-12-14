@@ -50,18 +50,18 @@ day9 :: (input: string) -> string, string
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
-                if      lb && ub { map[y][x] = "F"; changed = true; remove it; }
-                else if lb && db { map[y][x] = "L"; changed = true; remove it; }
-                else if rb && ub { map[y][x] = "7"; changed = true; remove it; }
-                else if rb && db { map[y][x] = "J"; changed = true; remove it; }
-                else if lb && rb { map[y][x] = "|"; changed = true; remove it; }
-                else if ub && db { map[y][x] = "-"; changed = true; remove it; }
-                else if lo && uo { map[y][x] = "J"; changed = true; remove it; }
-                else if lo && do { map[y][x] = "7"; changed = true; remove it; }
-                else if ro && uo { map[y][x] = "L"; changed = true; remove it; }
-                else if ro && do { map[y][x] = "F"; changed = true; remove it; }
-                else if lo && ro { map[y][x] = "-"; changed = true; remove it; }
-                else if uo && do { map[y][x] = "|"; changed = true; remove it; }
+                if lb && ub { map[y][x] = "F"; changed = true; remove it; continue; }
+                if lb && db { map[y][x] = "L"; changed = true; remove it; continue; }
+                if rb && ub { map[y][x] = "7"; changed = true; remove it; continue; }
+                if rb && db { map[y][x] = "J"; changed = true; remove it; continue; }
+                if lb && rb { map[y][x] = "|"; changed = true; remove it; continue; }
+                if ub && db { map[y][x] = "-"; changed = true; remove it; continue; }
+                if lo && uo { map[y][x] = "J"; changed = true; remove it; continue; }
+                if lo && do { map[y][x] = "7"; changed = true; remove it; continue; }
+                if ro && uo { map[y][x] = "L"; changed = true; remove it; continue; }
+                if ro && do { map[y][x] = "F"; changed = true; remove it; continue; }
+                if lo && ro { map[y][x] = "-"; changed = true; remove it; continue; }
+                if uo && do { map[y][x] = "|"; changed = true; remove it; continue; }
             }
 
             if !changed break;
@@ -106,42 +106,10 @@ day9 :: (input: string) -> string, string
                     case "."; break;
                     case "|"; // nothing to do
                     case "-"; // nothing to do
-                    case "F"; {
-                        if curr_d.x == -1 {
-                            curr_d.x = 0;
-                            curr_d.y = 1;
-                        } else {
-                            curr_d.x = 1;
-                            curr_d.y = 0;
-                        }
-                    }
-                    case "7"; {
-                        if curr_d.x == 1 {
-                            curr_d.x = 0;
-                            curr_d.y = 1;
-                        } else {
-                            curr_d.x = -1;
-                            curr_d.y = 0;
-                        }
-                    }
-                    case "L"; {
-                        if curr_d.x == -1 {
-                            curr_d.x = 0;
-                            curr_d.y = -1;
-                        } else {
-                            curr_d.x = 1;
-                            curr_d.y = 0;
-                        }
-                    }
-                    case "J"; {
-                        if curr_d.x == 1 {
-                            curr_d.x = 0;
-                            curr_d.y = -1;
-                        } else {
-                            curr_d.x = -1;
-                            curr_d.y = 0;
-                        }
-                    }
+                    case "F"; curr_d = ifx curr_d.x == -1 then V2.{0, +1} else V2.{+1, 0};
+                    case "7"; curr_d = ifx curr_d.x == +1 then V2.{0, +1} else V2.{-1, 0};
+                    case "L"; curr_d = ifx curr_d.x == -1 then V2.{0, -1} else V2.{+1, 0};
+                    case "J"; curr_d = ifx curr_d.x == +1 then V2.{0, -1} else V2.{-1, 0};
                     case; assert(false);
                 }
                 curr_x, curr_y += curr_d.x, curr_d.y;
