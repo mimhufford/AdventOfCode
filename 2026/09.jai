@@ -1,6 +1,6 @@
 day9 :: (input: string) -> string, string
 {
-    V2 :: struct { x: s8; y: s8; };
+    V2 :: struct { x: s16; y: s16; };
 
     microseconds : [256]s8;
     microseconds[#char "|"] = 2;
@@ -13,6 +13,15 @@ day9 :: (input: string) -> string, string
     map := split(trim_right(input), "\n");
     width := map[0].count;
     height := map.count;
+
+    unresolved : [..]V2;
+
+    for y: 0..height-1 {
+        for x: 0..width-1 {
+            if map[y][x] != "." continue;
+            array_add(*unresolved, {x.(s16), y.(s16)});
+        }
+    }
 
     neighbour_state :: (x: s64, y: s64, dx: s64, dy: s64) -> (blocked: bool, open: bool) #expand {
         if x + dx < 0 return true, false;
@@ -35,26 +44,25 @@ day9 :: (input: string) -> string, string
         while true {
             changed := false;
 
-            for y: 0..height-1 {
-                for x: 0..width-1 {
-                    if map[y][x] != "." continue;
-                    lb, lo := neighbour_state(x, y, -1,  0);
-                    rb, ro := neighbour_state(x, y, +1,  0);
-                    ub, uo := neighbour_state(x, y,  0, -1);
-                    db, do := neighbour_state(x, y,  0, +1);
-                    if lb && ub { map[y][x] = "F"; changed = true; }
-                    if lb && db { map[y][x] = "L"; changed = true; }
-                    if rb && ub { map[y][x] = "7"; changed = true; }
-                    if rb && db { map[y][x] = "J"; changed = true; }
-                    if lb && rb { map[y][x] = "|"; changed = true; }
-                    if ub && db { map[y][x] = "-"; changed = true; }
-                    if lo && uo { map[y][x] = "J"; changed = true; }
-                    if lo && do { map[y][x] = "7"; changed = true; }
-                    if ro && uo { map[y][x] = "L"; changed = true; }
-                    if ro && do { map[y][x] = "F"; changed = true; }
-                    if lo && ro { map[y][x] = "-"; changed = true; }
-                    if uo && do { map[y][x] = "|"; changed = true; }
-                }
+            for unresolved {
+                x, y := it.x, it.y;
+                if map[y][x] != "." continue;
+                lb, lo := neighbour_state(x, y, -1,  0);
+                rb, ro := neighbour_state(x, y, +1,  0);
+                ub, uo := neighbour_state(x, y,  0, -1);
+                db, do := neighbour_state(x, y,  0, +1);
+                if lb && ub { map[y][x] = "F"; changed = true; }
+                if lb && db { map[y][x] = "L"; changed = true; }
+                if rb && ub { map[y][x] = "7"; changed = true; }
+                if rb && db { map[y][x] = "J"; changed = true; }
+                if lb && rb { map[y][x] = "|"; changed = true; }
+                if ub && db { map[y][x] = "-"; changed = true; }
+                if lo && uo { map[y][x] = "J"; changed = true; }
+                if lo && do { map[y][x] = "7"; changed = true; }
+                if ro && uo { map[y][x] = "L"; changed = true; }
+                if ro && do { map[y][x] = "F"; changed = true; }
+                if lo && ro { map[y][x] = "-"; changed = true; }
+                if uo && do { map[y][x] = "|"; changed = true; }
             }
 
             if !changed break;
@@ -68,90 +76,89 @@ day9 :: (input: string) -> string, string
     while true {
         changed := false;
 
-        for y: 0..height-1 {
-            for x: 0..width-1 {
-                if map[y][x] != "." continue;
-                lb, lo := neighbour_state(x, y, -1,  0);
-                rb, ro := neighbour_state(x, y, +1,  0);
-                ub, uo := neighbour_state(x, y,  0, -1);
-                db, do := neighbour_state(x, y,  0, +1);
+        for unresolved {
+            x, y := it.x, it.y;
+            if map[y][x] != "." continue;
+            lb, lo := neighbour_state(x, y, -1,  0);
+            rb, ro := neighbour_state(x, y, +1,  0);
+            ub, uo := neighbour_state(x, y,  0, -1);
+            db, do := neighbour_state(x, y,  0, +1);
 
-                possible_directions : [..]V2;
-                if !lb && !lo array_add(*possible_directions, {-1, 0});
-                if !rb && !ro array_add(*possible_directions, {+1, 0});
-                if !ub && !uo array_add(*possible_directions, {0, -1});
-                if !db && !do array_add(*possible_directions, {0, +1});
+            possible_directions : [..]V2;
+            if !lb && !lo array_add(*possible_directions, {-1, 0});
+            if !rb && !ro array_add(*possible_directions, {+1, 0});
+            if !ub && !uo array_add(*possible_directions, {0, -1});
+            if !db && !do array_add(*possible_directions, {0, +1});
 
-                if possible_directions.count > 2 continue;
-                assert(possible_directions.count == 2);
+            if possible_directions.count > 2 continue;
+            assert(possible_directions.count == 2);
 
-                connected_direction : V2;
-                if lo connected_direction = {-1, 0};
-                if ro connected_direction = {+1, 0};
-                if uo connected_direction = {0, -1};
-                if do connected_direction = {0, +1};
+            connected_direction : V2;
+            if lo connected_direction = {-1, 0};
+            if ro connected_direction = {+1, 0};
+            if uo connected_direction = {0, -1};
+            if do connected_direction = {0, +1};
 
-                curr_x := x + connected_direction.x;
-                curr_y := y + connected_direction.y;
-                curr_d := connected_direction;
+            curr_x := x + connected_direction.x;
+            curr_y := y + connected_direction.y;
+            curr_d := connected_direction;
 
-                while true {
-                    if map[curr_y][curr_x] == {
-                        case "."; break;
-                        case "|"; // nothing to do
-                        case "-"; // nothing to do
-                        case "F"; {
-                            if curr_d.x == -1 {
-                                curr_d.x = 0;
-                                curr_d.y = 1;
-                            } else {
-                                curr_d.x = 1;
-                                curr_d.y = 0;
-                            }
+            while true {
+                if map[curr_y][curr_x] == {
+                    case "."; break;
+                    case "|"; // nothing to do
+                    case "-"; // nothing to do
+                    case "F"; {
+                        if curr_d.x == -1 {
+                            curr_d.x = 0;
+                            curr_d.y = 1;
+                        } else {
+                            curr_d.x = 1;
+                            curr_d.y = 0;
                         }
-                        case "7"; {
-                            if curr_d.x == 1 {
-                                curr_d.x = 0;
-                                curr_d.y = 1;
-                            } else {
-                                curr_d.x = -1;
-                                curr_d.y = 0;
-                            }
-                        }
-                        case "L"; {
-                            if curr_d.x == -1 {
-                                curr_d.x = 0;
-                                curr_d.y = -1;
-                            } else {
-                                curr_d.x = 1;
-                                curr_d.y = 0;
-                            }
-                        }
-                        case "J"; {
-                            if curr_d.x == 1 {
-                                curr_d.x = 0;
-                                curr_d.y = -1;
-                            } else {
-                                curr_d.x = -1;
-                                curr_d.y = 0;
-                            }
-                        }
-                        case; assert(false);
                     }
-                    curr_x, curr_y += curr_d.x, curr_d.y;
+                    case "7"; {
+                        if curr_d.x == 1 {
+                            curr_d.x = 0;
+                            curr_d.y = 1;
+                        } else {
+                            curr_d.x = -1;
+                            curr_d.y = 0;
+                        }
+                    }
+                    case "L"; {
+                        if curr_d.x == -1 {
+                            curr_d.x = 0;
+                            curr_d.y = -1;
+                        } else {
+                            curr_d.x = 1;
+                            curr_d.y = 0;
+                        }
+                    }
+                    case "J"; {
+                        if curr_d.x == 1 {
+                            curr_d.x = 0;
+                            curr_d.y = -1;
+                        } else {
+                            curr_d.x = -1;
+                            curr_d.y = 0;
+                        }
+                    }
+                    case; assert(false);
+                }
+                curr_x, curr_y += curr_d.x, curr_d.y;
+            }
+
+            if abs(curr_x - x) + abs(curr_y - y) == 1 {
+                chosen_direction := possible_directions[0];
+                if chosen_direction.x == curr_x - x && chosen_direction.y == curr_y - y {
+                    chosen_direction = possible_directions[1];
                 }
 
-                if abs(curr_x - x) + abs(curr_y - y) == 1 {
-                    chosen_direction := possible_directions[0];
-                    if chosen_direction.x == curr_x - x && chosen_direction.y == curr_y - y {
-                        chosen_direction = possible_directions[1];
-                    }
+                map[y][x] = get_char_for_directions(chosen_direction.x, chosen_direction.y, connected_direction.x, connected_direction.y);
 
-                    map[y][x] = get_char_for_directions(chosen_direction.x, chosen_direction.y, connected_direction.x, connected_direction.y);
-
-                    changed = true;
-                    break y;
-                }
+                changed = true;
+                break;
             }
         }
 
@@ -166,7 +173,7 @@ day9 :: (input: string) -> string, string
 
 #scope_file
 
-get_char_for_directions :: (ax: s8, ay: s8, bx: s8, by: s8) -> u8 {
+get_char_for_directions :: (ax: s16, ay: s16, bx: s16, by: s16) -> u8 {
     if (ax == -1 || bx == -1) && (ax == +1 || bx == +1) return "-";
     if (ay == -1 || by == -1) && (ay == +1 || by == +1) return "|";
     if (ax == -1 || bx == -1) && (ay == -1 || by == -1) return "J";
