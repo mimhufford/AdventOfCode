@@ -64,30 +64,37 @@ forwards :: (program: []Operation) -> s64 {
 
 // TODO: this would work but there are too many possible values, need to use ranges?
 backwards :: (program: []Operation) -> s64 {
-    inputs, outputs : Table(s64, u8);
+    Range :: struct { lo: s64; hi: s64; };
 
-    find_or_add(*outputs, 2026);
+    inputs, outputs : [..]Range;
+
+    array_add(*outputs, {2026, 2026});
 
     for < op: program {
-        print("STEP: %, considering: %\n", it_index, outputs.count);
-        for _, value: outputs {
-            input := 0;
+        // print("STEP: %, considering: %\n", it_index, outputs.count);
+        // print("%\n", op);
+        // for outputs print(" %\n", it);
+        for range: outputs {
+            new_range : Range;
 
             if op.type == {
-                case .X_ADD_ACC; input = value - op.x;
-                case .X_SUB_ACC; input = op.x - value;
+                case .X_ADD_ACC; new_range = {range.lo - op.x, range.hi - op.x};
+                case .X_SUB_ACC; new_range = {op.x - range.lo, op.x - range.hi};
             }
 
-            find_or_add(*inputs, input);
-
             if op.condition == {
-                case .ACC_LT_Y; find_or_add(*inputs, value);
-                case .ACC_GT_Y; find_or_add(*inputs, value);
+                case .NONE;     array_add(*inputs, new_range);
+                case .ACC_LT_Y; array_add(*inputs, {new_range.lo, min(new_range.hi, op.y - 1)});
+                                array_add(*inputs, {max(range.lo, op.y), range.hi});
+                case .ACC_GT_Y; array_add(*inputs, {max(new_range.lo, op.y + 1), new_range.hi}); 
+                                array_add(*inputs, {range.lo, min(range.hi, op.y)});
             }
         }
 
-        table_reset_keeping_memory(*outputs);
+        array_reset_keeping_memory(*outputs);
         outputs, inputs = inputs, outputs;
+
+        if it_index == 170 break;
     }
 
     return outputs.count;
