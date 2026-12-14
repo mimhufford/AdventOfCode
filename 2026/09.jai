@@ -29,42 +29,38 @@ day9 :: (input: string) -> string, string
         return false, false;
     }
 
-    resolve_forced_traces :: () #expand {
-        while true {
-            changed := false;
+    while true {
+        changed := false;
 
-            for y: 0..height-1 {
-                for x: 0..width-1 {
-                    if map[y][x] != "." continue;
-                    lb, lo := neighbour_state(x, y, -1,  0);
-                    rb, ro := neighbour_state(x, y, +1,  0);
-                    ub, uo := neighbour_state(x, y,  0, -1);
-                    db, do := neighbour_state(x, y,  0, +1);
-                    if lb && ub { map[y][x] = "F"; changed = true; }
-                    if lb && db { map[y][x] = "L"; changed = true; }
-                    if rb && ub { map[y][x] = "7"; changed = true; }
-                    if rb && db { map[y][x] = "J"; changed = true; }
-                    if lb && rb { map[y][x] = "|"; changed = true; }
-                    if ub && db { map[y][x] = "-"; changed = true; }
-                    if lo && uo { map[y][x] = "J"; changed = true; }
-                    if lo && do { map[y][x] = "7"; changed = true; }
-                    if ro && uo { map[y][x] = "L"; changed = true; }
-                    if ro && do { map[y][x] = "F"; changed = true; }
-                    if lo && ro { map[y][x] = "-"; changed = true; }
-                    if uo && do { map[y][x] = "|"; changed = true; }
-                }
+        for y: 0..height-1 {
+            for x: 0..width-1 {
+                if map[y][x] != "." continue;
+                lb, lo := neighbour_state(x, y, -1,  0);
+                rb, ro := neighbour_state(x, y, +1,  0);
+                ub, uo := neighbour_state(x, y,  0, -1);
+                db, do := neighbour_state(x, y,  0, +1);
+                if lb && ub { map[y][x] = "F"; changed = true; }
+                if lb && db { map[y][x] = "L"; changed = true; }
+                if rb && ub { map[y][x] = "7"; changed = true; }
+                if rb && db { map[y][x] = "J"; changed = true; }
+                if lb && rb { map[y][x] = "|"; changed = true; }
+                if ub && db { map[y][x] = "-"; changed = true; }
+                if lo && uo { map[y][x] = "J"; changed = true; }
+                if lo && do { map[y][x] = "7"; changed = true; }
+                if ro && uo { map[y][x] = "L"; changed = true; }
+                if ro && do { map[y][x] = "F"; changed = true; }
+                if lo && ro { map[y][x] = "-"; changed = true; }
+                if uo && do { map[y][x] = "|"; changed = true; }
             }
-
-            if !changed break;
         }
+
+        if !changed break;
     }
 
-
-    resolve_forced_traces();
     part1 := 0;
     for y: 0..height-1 for x: 0..width-1 part1 += microseconds[map[y][x]] * (1 + y + 1000 * x);
-    
-    // for map print("%\n", it);
+
+    for map print("%\n", it);
 
     // loop over unresolved tiles
     // if it doesn't have an open neighbour then continue
@@ -83,7 +79,9 @@ day9 :: (input: string) -> string, string
                 ub, uo := neighbour_state(x, y,  0, -1);
                 db, do := neighbour_state(x, y,  0, +1);
 
-                possible_directions : [..] struct {dx: s8; dy: s8; };
+                Direction :: struct { dx: s8; dy: s8; };
+
+                possible_directions : [..]Direction;
                 if !lb && !lo array_add(*possible_directions, {-1, 0});
                 if !rb && !ro array_add(*possible_directions, {+1, 0});
                 if !ub && !uo array_add(*possible_directions, {0, -1});
@@ -91,16 +89,71 @@ day9 :: (input: string) -> string, string
 
                 if possible_directions.count > 2 continue;
 
-                // print("%, %\n", x, y);
-                // print("  possible directions:\n");
-                // for possible_directions {
-                    // print("  - (%, %)\n", it.dx, it.dy);
-                // }
+                backtrack_direction : Direction;
+                if lo backtrack_direction = {-1, 0};
+                if ro backtrack_direction = {+1, 0};
+                if uo backtrack_direction = {0, -1};
+                if do backtrack_direction = {0, +1};
 
-                if      lo {} // walk back along the left path
-                else if ro {} // walk back along the right path
-                else if uo {} // walk back along the up path
-                else if do {} // walk back along the down path
+                print("%, %\n", x, y);
+                print("  connected in direction: (%, %)\n", backtrack_direction.dx, backtrack_direction.dy);
+                print("  possible directions:\n");
+                for possible_directions print("  - (%, %)\n", it.dx, it.dy);
+                print("\n");
+
+                curr_x := x + backtrack_direction.dx;
+                curr_y := y + backtrack_direction.dy;
+
+                while true {
+                    print("= travelled to (%,%)\n", curr_x, curr_y);
+                    if map[curr_y][curr_x] == {
+                        case "."; print("end\n"); break;
+                        case "|"; // nothing to do
+                        case "-"; // nothing to do
+                        case "F"; {
+                            if backtrack_direction.dx == -1 {
+                                backtrack_direction.dx = 0;
+                                backtrack_direction.dy = 1;
+                            } else {
+                                backtrack_direction.dx = 1;
+                                backtrack_direction.dy = 0;
+                            }
+                        }
+                        case "7"; {
+                            if backtrack_direction.dx == 1 {
+                                backtrack_direction.dx = 0;
+                                backtrack_direction.dy = 1;
+                            } else {
+                                backtrack_direction.dx = -1;
+                                backtrack_direction.dy = 0;
+                            }
+                        }
+                        case "L"; {
+                            if backtrack_direction.dx == -1 {
+                                backtrack_direction.dx = 0;
+                                backtrack_direction.dy = -1;
+                            } else {
+                                backtrack_direction.dx = 1;
+                                backtrack_direction.dy = 0;
+                            }
+                        }
+                        case "J"; {
+                            if backtrack_direction.dx == 1 {
+                                backtrack_direction.dx = 0;
+                                backtrack_direction.dy = -1;
+                            } else {
+                                backtrack_direction.dx = -1;
+                                backtrack_direction.dy = 0;
+                            }
+                        }
+                        case; assert(false);
+                    }
+                    curr_x, curr_y += backtrack_direction.dx, backtrack_direction.dy;
+                }
+
+                if abs(curr_x - x) + abs(curr_y - y) == 1 {
+                    print("!!!!!!!!!!!!!!!! found an elimination !!!!!!!!!!!!!!!!!!!\n");
+                }
             }
         }
 
