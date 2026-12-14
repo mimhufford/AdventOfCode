@@ -46,7 +46,6 @@ day9 :: (input: string) -> string, string
 
             for unresolved {
                 x, y := it.x, it.y;
-                if map[y][x] != "." continue;
                 lb, lo := neighbour_state(x, y, -1,  0);
                 rb, ro := neighbour_state(x, y, +1,  0);
                 ub, uo := neighbour_state(x, y,  0, -1);
@@ -78,7 +77,6 @@ day9 :: (input: string) -> string, string
 
         for unresolved {
             x, y := it.x, it.y;
-            if map[y][x] != "." continue;
             lb, lo := neighbour_state(x, y, -1,  0);
             rb, ro := neighbour_state(x, y, +1,  0);
             ub, uo := neighbour_state(x, y,  0, -1);
@@ -158,6 +156,7 @@ day9 :: (input: string) -> string, string
                 map[y][x] = get_char_for_directions(chosen_direction.x, chosen_direction.y, connected_direction.x, connected_direction.y);
 
                 changed = true;
+                remove it;
                 break;
             }
         }
