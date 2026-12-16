@@ -1,8 +1,8 @@
 day11 :: (input: string) -> string, string
 {
     program := parse_input(input);
-    part1, _ := run(program, 2026, 2026, S64_MIN, S64_MAX);
-    _, part2 := run(program, S64_MIN, S64_MAX, 2026, 2026);
+    part1, _ := run(program, 2026, 2026, -999_999_999_999_999, 999_999_999_999_999);
+    _, part2 := run(program, -999_999_999_999_999, 999_999_999_999_999, 2026, 2026);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -50,25 +50,13 @@ run :: (program: []Operation, start_lo: s64, start_hi: s64, end_lo: s64, end_hi:
     array_reserve(*ranges, 1024);
     array_add(*ranges, {start_lo, start_hi, 1});
 
-    clamped_add :: (a: s64, b: s64) -> s64 {
-        if b > 0 && a > S64_MAX - b return S64_MAX;
-        if b < 0 && a < S64_MIN - b return S64_MIN;
-        return a + b;
-    }
-
-    clamped_sub :: (a: s64, b: s64) -> s64 {
-        if b > 0 && a < S64_MIN + b return S64_MIN;
-        if b < 0 && a > S64_MAX + b return S64_MAX;
-        return a - b;
-    }
-
     apply_operation_to_range :: (r: *Range, op: Operation) {
         if op.type == .X_ADD_ACC {
-            r.lo = clamped_add(op.x, r.lo);
-            r.hi = clamped_add(op.x, r.hi);
+            r.lo = op.x + r.lo;
+            r.hi = op.x + r.hi;
         } else {
-            r.lo = clamped_sub(op.x, r.lo);
-            r.hi = clamped_sub(op.x, r.hi);
+            r.lo = op.x - r.lo;
+            r.hi = op.x - r.hi;
             r.lo, r.hi = r.hi, r.lo;
         }
     }
