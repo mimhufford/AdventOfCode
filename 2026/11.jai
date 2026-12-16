@@ -2,7 +2,7 @@ day11 :: (input: string) -> string, string
 {
     program := parse_input(input);
     part1 := forwards(program);
-    part2 := backwards(program);
+    part2 := forward_ranges(program);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -11,7 +11,7 @@ day11 :: (input: string) -> string, string
 
 Operation :: struct {
     type : enum u8 { X_ADD_ACC; X_SUB_ACC; };
-    condition : enum u8 { NONE; ACC_GT_Y; ACC_LT_Y; }; 
+    condition : enum u8 { NONE; ACC_GT_Y; ACC_LT_Y; };
     x, y : s64;
 }
 
@@ -45,14 +45,14 @@ parse_input :: (input: string) -> []Operation {
 
 forwards :: (program: []Operation) -> s64 {
     acc := 2026;
-    
+
     for op: program {
         if op.condition == {
             case .NONE;
             case .ACC_GT_Y; if acc <= op.y continue;
             case .ACC_LT_Y; if acc >= op.y continue;
         }
-        
+
         if op.type == {
             case .X_ADD_ACC; acc = op.x + acc;
             case .X_SUB_ACC; acc = op.x - acc;
@@ -62,40 +62,151 @@ forwards :: (program: []Operation) -> s64 {
     return acc;
 }
 
-// TODO: this would work but there are too many possible values, need to use ranges?
-backwards :: (program: []Operation) -> s64 {
-    Range :: struct { lo: s64; hi: s64; };
+forward_ranges :: (program: []Operation) -> s64 {
+    Range :: struct { lo: s64; hi: s64; count: s64; };
 
-    inputs, outputs : [..]Range;
+    ranges : [..]Range;
+    array_reserve(*ranges, 1_000_000_000);
 
-    array_add(*outputs, {2026, 2026});
+    array_add(*ranges, {S64_MIN, S64_MAX, 1});
 
-    for < op: program {
-        // print("STEP: %, considering: %\n", it_index, outputs.count);
-        // print("%\n", op);
-        // for outputs print(" %\n", it);
-        for range: outputs {
-            new_range : Range;
+    clamped_add :: (a: s64, b: s64) -> s64 {
+        if b > 0 && a > S64_MAX - b return S64_MAX;
+        if b < 0 && a < S64_MIN - b return S64_MIN;
+        return a + b;
+    }
 
-            if op.type == {
-                case .X_ADD_ACC; new_range = {range.lo - op.x, range.hi - op.x};
-                case .X_SUB_ACC; new_range = {op.x - range.lo, op.x - range.hi};
-            }
+    clamped_sub :: (a: s64, b: s64) -> s64 {
+        if b > 0 && a < S64_MIN + b return S64_MIN;
+        if b < 0 && a > S64_MAX + b return S64_MAX;
+        return a - b;
+    }
 
-            if op.condition == {
-                case .NONE;     array_add(*inputs, new_range);
-                case .ACC_LT_Y; array_add(*inputs, {new_range.lo, min(new_range.hi, op.y - 1)});
-                                array_add(*inputs, {max(range.lo, op.y), range.hi});
-                case .ACC_GT_Y; array_add(*inputs, {max(new_range.lo, op.y + 1), new_range.hi}); 
-                                array_add(*inputs, {range.lo, min(range.hi, op.y)});
+    for op: program {
+        for < * range: ranges {
+            // print("  RANGE: %\n", range.*);
+            if op.type == .X_ADD_ACC && op.condition == .NONE {
+                range.lo = clamped_add(op.x, range.lo);
+                range.hi = clamped_add(op.x, range.hi);
+            } else if op.type == .X_ADD_ACC && op.condition == .ACC_GT_Y {
+                if range.hi <= op.y {
+                    // range does not change
+                } else if range.lo > op.y {
+                    // entire range changes
+                    range.lo = clamped_add(op.x, range.lo);
+                    range.hi = clamped_add(op.x, range.hi);
+                } else {
+                    // range is both sides of the condition
+                    gt_range := range.*;
+                    gt_range.lo = op.y + 1;
+                    gt_range.lo = clamped_add(op.x, gt_range.lo);
+                    gt_range.hi = clamped_add(op.x, gt_range.hi);
+                    array_add(*ranges, gt_range);
+
+                    range.hi = op.y;
+                }
+            } else if op.type == .X_ADD_ACC && op.condition == .ACC_LT_Y {
+                if range.hi < op.y {
+                    // entire range changes
+                    range.lo = clamped_add(op.x, range.lo);
+                    range.hi = clamped_add(op.x, range.hi);
+                } else if range.lo >= op.y {
+                    // range does not change
+                } else {
+                    // range is both sides of the condition
+                    lt_range := range.*;
+                    lt_range.lo = op.y;
+                    array_add(*ranges, lt_range);
+
+                    range.hi = op.y - 1;
+                    range.lo = clamped_add(op.x, range.lo);
+                    range.hi = clamped_add(op.x, range.hi);
+                }
+            } else if op.type == .X_SUB_ACC && op.condition == .NONE {
+                range.lo = clamped_sub(op.x, range.lo);
+                range.hi = clamped_sub(op.x, range.hi);
+
+                // TODO: does this just always need flipping? - vs + I guess?
+                range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+            } else if op.type == .X_SUB_ACC && op.condition == .ACC_GT_Y {
+                if range.hi <= op.y {
+                    // range does not change
+                } else if range.lo > op.y {
+                    // entire range changes
+                    range.lo = clamped_sub(op.x, range.lo);
+                    range.hi = clamped_sub(op.x, range.hi);
+
+                    // TODO: does this just always need flipping? - vs + I guess?
+                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                } else {
+                    // range is both sides of the condition
+                    gt_range := range.*;
+                    gt_range.lo = op.y + 1;
+                    gt_range.lo = clamped_sub(op.x, gt_range.lo);
+                    gt_range.hi = clamped_sub(op.x, gt_range.hi);
+                    // TODO: does this just always need flipping? - vs + I guess?
+                    gt_range.lo, gt_range.hi = min(gt_range.lo, gt_range.hi), max(gt_range.lo, gt_range.hi);
+                    array_add(*ranges, gt_range);
+
+                    range.hi = op.y;
+                }
+            } else if op.type == .X_SUB_ACC && op.condition == .ACC_LT_Y {
+                if range.hi < op.y {
+                    // entire range changes
+                    range.lo = clamped_sub(op.x, range.lo);
+                    range.hi = clamped_sub(op.x, range.hi);
+
+                    // TODO: does this just always need flipping? - vs + I guess?
+                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                } else if range.lo >= op.y {
+                    // range does not change
+                } else {
+                    // range is both sides of the condition
+                    lt_range := range.*;
+                    lt_range.lo = op.y;
+                    array_add(*ranges, lt_range);
+
+                    range.hi = op.y - 1;
+                    range.lo = clamped_sub(op.x, range.lo);
+                    range.hi = clamped_sub(op.x, range.hi);
+                    // TODO: does this just always need flipping? - vs + I guess?
+                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                }
             }
         }
 
-        array_reset_keeping_memory(*outputs);
-        outputs, inputs = inputs, outputs;
+        // Merge ranges
+        compare_ranges :: (a: Range, b: Range) -> s64 {
+            if a.lo < b.lo return -1;
+            if a.lo > b.lo return +1;
+            if a.hi < b.hi return -1;
+            if a.hi > b.hi return +1;
+            return 0;
+        }
 
-        if it_index == 170 break;
+        quick_sort(ranges, compare_ranges);
+
+        write := 0;
+
+        for read: 0..ranges.count-1 {
+            if write > 0 && ranges[write - 1].lo == ranges[read].lo && ranges[write - 1].hi == ranges[read].hi {
+                ranges[write - 1].count += ranges[read].count;
+            } else {
+                ranges[write] = ranges[read];
+                write += 1;
+            }
+        }
+
+        ranges.count = write;
     }
 
-    return outputs.count;
+    count := 0;
+
+    for ranges {
+        if it.lo > 2026 continue;
+        if it.hi < 2026 continue;
+        count += it.count;
+    }
+
+    return count;
 }
