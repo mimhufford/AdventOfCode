@@ -124,9 +124,7 @@ forward_ranges :: (program: []Operation) -> s64 {
             } else if op.type == .X_SUB_ACC && op.condition == .NONE {
                 range.lo = clamped_sub(op.x, range.lo);
                 range.hi = clamped_sub(op.x, range.hi);
-
-                // TODO: does this just always need flipping? - vs + I guess?
-                range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                range.lo, range.hi = range.hi, range.lo;
             } else if op.type == .X_SUB_ACC && op.condition == .ACC_GT_Y {
                 if range.hi <= op.y {
                     // range does not change
@@ -134,17 +132,14 @@ forward_ranges :: (program: []Operation) -> s64 {
                     // entire range changes
                     range.lo = clamped_sub(op.x, range.lo);
                     range.hi = clamped_sub(op.x, range.hi);
-
-                    // TODO: does this just always need flipping? - vs + I guess?
-                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                    range.lo, range.hi = range.hi, range.lo;
                 } else {
                     // range is both sides of the condition
                     gt_range := range.*;
                     gt_range.lo = op.y + 1;
                     gt_range.lo = clamped_sub(op.x, gt_range.lo);
                     gt_range.hi = clamped_sub(op.x, gt_range.hi);
-                    // TODO: does this just always need flipping? - vs + I guess?
-                    gt_range.lo, gt_range.hi = min(gt_range.lo, gt_range.hi), max(gt_range.lo, gt_range.hi);
+                    gt_range.lo, gt_range.hi = gt_range.hi, gt_range.lo;
                     array_add(*ranges, gt_range);
 
                     range.hi = op.y;
@@ -154,9 +149,7 @@ forward_ranges :: (program: []Operation) -> s64 {
                     // entire range changes
                     range.lo = clamped_sub(op.x, range.lo);
                     range.hi = clamped_sub(op.x, range.hi);
-
-                    // TODO: does this just always need flipping? - vs + I guess?
-                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                    range.lo, range.hi = range.hi, range.lo;
                 } else if range.lo >= op.y {
                     // range does not change
                 } else {
@@ -168,8 +161,7 @@ forward_ranges :: (program: []Operation) -> s64 {
                     range.hi = op.y - 1;
                     range.lo = clamped_sub(op.x, range.lo);
                     range.hi = clamped_sub(op.x, range.hi);
-                    // TODO: does this just always need flipping? - vs + I guess?
-                    range.lo, range.hi = min(range.lo, range.hi), max(range.lo, range.hi);
+                    range.lo, range.hi = range.hi, range.lo;
                 }
             }
         }
