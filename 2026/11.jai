@@ -67,7 +67,6 @@ forward_ranges :: (program: []Operation) -> s64 {
 
     ranges : [..]Range;
     array_reserve(*ranges, 1024);
-
     array_add(*ranges, {S64_MIN, S64_MAX, 1});
 
     clamped_add :: (a: s64, b: s64) -> s64 {
@@ -76,97 +75,105 @@ forward_ranges :: (program: []Operation) -> s64 {
         return a + b;
     }
 
+    range_add :: (r: *Range, v: s64) {
+        r.lo = clamped_add(v, r.lo);
+        r.hi = clamped_add(v, r.hi);
+    }
+
     clamped_sub :: (a: s64, b: s64) -> s64 {
         if b > 0 && a < S64_MIN + b return S64_MIN;
         if b < 0 && a > S64_MAX + b return S64_MAX;
         return a - b;
     }
 
+    range_sub :: (r: *Range, v: s64) {
+        r.lo = clamped_sub(v, r.lo);
+        r.hi = clamped_sub(v, r.hi);
+        r.lo, r.hi = r.hi, r.lo;
+    }
+
     for op: program {
         for < * range: ranges {
-            if op.type == .X_ADD_ACC && op.condition == .NONE {
-                range.lo = clamped_add(op.x, range.lo);
-                range.hi = clamped_add(op.x, range.hi);
-            } else if op.type == .X_ADD_ACC && op.condition == .ACC_GT_Y {
-                if range.hi <= op.y {
-                    // range does not change
-                } else if range.lo > op.y {
-                    // entire range changes
-                    range.lo = clamped_add(op.x, range.lo);
-                    range.hi = clamped_add(op.x, range.hi);
-                } else {
-                    // range is both sides of the condition
-                    gt_range := range.*;
-                    gt_range.lo = op.y + 1;
-                    gt_range.lo = clamped_add(op.x, gt_range.lo);
-                    gt_range.hi = clamped_add(op.x, gt_range.hi);
-                    array_add(*ranges, gt_range);
+            if op.type == .X_ADD_ACC {
+                if #complete op.condition == {
+                    case .NONE; {
+                        range_add(range, op.x);
+                    }
+                    case .ACC_GT_Y; {
+                        if range.hi <= op.y {
+                            // range does not change
+                        } else if range.lo > op.y {
+                            // entire range changes
+                            range_add(range, op.x);
+                        } else {
+                            // range is both sides of the condition
+                            gt_range := range.*;
+                            gt_range.lo = op.y + 1;
+                            range_add(*gt_range, op.x);
+                            array_add(*ranges, gt_range);
 
-                    range.hi = op.y;
+                            range.hi = op.y;
+                        }
+                    }
+                    case .ACC_LT_Y; {
+                        if range.hi < op.y {
+                            // entire range changes
+                            range_add(range, op.x);
+                        } else if range.lo >= op.y {
+                            // range does not change
+                        } else {
+                            // range is both sides of the condition
+                            lt_range := range.*;
+                            lt_range.lo = op.y;
+                            array_add(*ranges, lt_range);
+
+                            range.hi = op.y - 1;
+                            range_add(range, op.x);
+                        }
+                    }
                 }
-            } else if op.type == .X_ADD_ACC && op.condition == .ACC_LT_Y {
-                if range.hi < op.y {
-                    // entire range changes
-                    range.lo = clamped_add(op.x, range.lo);
-                    range.hi = clamped_add(op.x, range.hi);
-                } else if range.lo >= op.y {
-                    // range does not change
-                } else {
-                    // range is both sides of the condition
-                    lt_range := range.*;
-                    lt_range.lo = op.y;
-                    array_add(*ranges, lt_range);
+            } else {
+                if #complete op.condition == {
+                    case .NONE; {
+                        range_sub(range, op.x);
+                    }
+                    case .ACC_GT_Y; {
+                        if range.hi <= op.y {
+                            // range does not change
+                        } else if range.lo > op.y {
+                            // entire range changes
+                            range_sub(range, op.x);
+                        } else {
+                            // range is both sides of the condition
+                            gt_range := range.*;
+                            gt_range.lo = op.y + 1;
+                            range_sub(*gt_range, op.x);
+                            array_add(*ranges, gt_range);
 
-                    range.hi = op.y - 1;
-                    range.lo = clamped_add(op.x, range.lo);
-                    range.hi = clamped_add(op.x, range.hi);
-                }
-            } else if op.type == .X_SUB_ACC && op.condition == .NONE {
-                range.lo = clamped_sub(op.x, range.lo);
-                range.hi = clamped_sub(op.x, range.hi);
-                range.lo, range.hi = range.hi, range.lo;
-            } else if op.type == .X_SUB_ACC && op.condition == .ACC_GT_Y {
-                if range.hi <= op.y {
-                    // range does not change
-                } else if range.lo > op.y {
-                    // entire range changes
-                    range.lo = clamped_sub(op.x, range.lo);
-                    range.hi = clamped_sub(op.x, range.hi);
-                    range.lo, range.hi = range.hi, range.lo;
-                } else {
-                    // range is both sides of the condition
-                    gt_range := range.*;
-                    gt_range.lo = op.y + 1;
-                    gt_range.lo = clamped_sub(op.x, gt_range.lo);
-                    gt_range.hi = clamped_sub(op.x, gt_range.hi);
-                    gt_range.lo, gt_range.hi = gt_range.hi, gt_range.lo;
-                    array_add(*ranges, gt_range);
+                            range.hi = op.y;
+                        }
+                    }
+                    case .ACC_LT_Y; {
+                        if range.hi < op.y {
+                            // entire range changes
+                            range_sub(range, op.x);
+                        } else if range.lo >= op.y {
+                            // range does not change
+                        } else {
+                            // range is both sides of the condition
+                            lt_range := range.*;
+                            lt_range.lo = op.y;
+                            array_add(*ranges, lt_range);
 
-                    range.hi = op.y;
-                }
-            } else if op.type == .X_SUB_ACC && op.condition == .ACC_LT_Y {
-                if range.hi < op.y {
-                    // entire range changes
-                    range.lo = clamped_sub(op.x, range.lo);
-                    range.hi = clamped_sub(op.x, range.hi);
-                    range.lo, range.hi = range.hi, range.lo;
-                } else if range.lo >= op.y {
-                    // range does not change
-                } else {
-                    // range is both sides of the condition
-                    lt_range := range.*;
-                    lt_range.lo = op.y;
-                    array_add(*ranges, lt_range);
-
-                    range.hi = op.y - 1;
-                    range.lo = clamped_sub(op.x, range.lo);
-                    range.hi = clamped_sub(op.x, range.hi);
-                    range.lo, range.hi = range.hi, range.lo;
+                            range.hi = op.y - 1;
+                            range_sub(range, op.x);
+                        }
+                    }
                 }
             }
         }
-
-        // Merge ranges
+        
+        // Sort and merge ranges
         compare_ranges :: (a: Range, b: Range) -> s64 {
             if a.lo < b.lo return -1;
             if a.lo > b.lo return +1;
@@ -191,13 +198,13 @@ forward_ranges :: (program: []Operation) -> s64 {
         ranges.count = write;
     }
 
-    count := 0;
+    result := 0;
 
     for ranges {
         if it.lo > 2026 continue;
         if it.hi < 2026 continue;
-        count += it.count;
+        result += it.count;
     }
 
-    return count;
+    return result;
 }
