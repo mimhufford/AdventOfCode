@@ -1,8 +1,8 @@
 day11 :: (input: string) -> string, string
 {
     program := parse_input(input);
-    part1 := forwards(program);
-    part2 := forward_ranges(program);
+    part1, _ := run(program, 2026, 2026, S64_MIN, S64_MAX);
+    _, part2 := run(program, S64_MIN, S64_MAX, 2026, 2026);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -43,31 +43,12 @@ parse_input :: (input: string) -> []Operation {
     return program;
 }
 
-forwards :: (program: []Operation) -> s64 {
-    acc := 2026;
-
-    for op: program {
-        if op.condition == {
-            case .NONE;
-            case .ACC_GT_Y; if acc <= op.y continue;
-            case .ACC_LT_Y; if acc >= op.y continue;
-        }
-
-        if op.type == {
-            case .X_ADD_ACC; acc = op.x + acc;
-            case .X_SUB_ACC; acc = op.x - acc;
-        }
-    }
-
-    return acc;
-}
-
-forward_ranges :: (program: []Operation) -> s64 {
+run :: (program: []Operation, start_lo: s64, start_hi: s64, end_lo: s64, end_hi: s64) -> s64, s64 {
     Range :: struct { lo: s64; hi: s64; count: s64; };
 
     ranges : [..]Range;
     array_reserve(*ranges, 1024);
-    array_add(*ranges, {S64_MIN, S64_MAX, 1});
+    array_add(*ranges, {start_lo, start_hi, 1});
 
     clamped_add :: (a: s64, b: s64) -> s64 {
         if b > 0 && a > S64_MAX - b return S64_MAX;
@@ -151,12 +132,6 @@ forward_ranges :: (program: []Operation) -> s64 {
     }
 
     result := 0;
-
-    for ranges {
-        if it.lo > 2026 continue;
-        if it.hi < 2026 continue;
-        result += it.count;
-    }
-
-    return result;
+    for ranges if it.lo <= end_lo && it.hi >= end_hi result += it.count;
+    return ranges[0].lo, result;
 }
