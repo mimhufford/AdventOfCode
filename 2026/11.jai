@@ -75,104 +75,64 @@ forward_ranges :: (program: []Operation) -> s64 {
         return a + b;
     }
 
-    range_add :: (r: *Range, v: s64) {
-        r.lo = clamped_add(v, r.lo);
-        r.hi = clamped_add(v, r.hi);
-    }
-
     clamped_sub :: (a: s64, b: s64) -> s64 {
         if b > 0 && a < S64_MIN + b return S64_MIN;
         if b < 0 && a > S64_MAX + b return S64_MAX;
         return a - b;
     }
 
-    range_sub :: (r: *Range, v: s64) {
-        r.lo = clamped_sub(v, r.lo);
-        r.hi = clamped_sub(v, r.hi);
-        r.lo, r.hi = r.hi, r.lo;
+    apply_operation_to_range :: (r: *Range, op: Operation) {
+        if op.type == .X_ADD_ACC {
+            r.lo = clamped_add(op.x, r.lo);
+            r.hi = clamped_add(op.x, r.hi);
+        } else {
+            r.lo = clamped_sub(op.x, r.lo);
+            r.hi = clamped_sub(op.x, r.hi);
+            r.lo, r.hi = r.hi, r.lo;
+        }
     }
 
     for op: program {
         for < * range: ranges {
-            if op.type == .X_ADD_ACC {
-                if #complete op.condition == {
-                    case .NONE; {
-                        range_add(range, op.x);
-                    }
-                    case .ACC_GT_Y; {
-                        if range.hi <= op.y {
-                            // range does not change
-                        } else if range.lo > op.y {
-                            // entire range changes
-                            range_add(range, op.x);
-                        } else {
-                            // range is both sides of the condition
-                            gt_range := range.*;
-                            gt_range.lo = op.y + 1;
-                            range_add(*gt_range, op.x);
-                            array_add(*ranges, gt_range);
+            if #complete op.condition == {
+                case .NONE; {
+                    apply_operation_to_range(range, op);
+                }
+                case .ACC_GT_Y; {
+                    if range.hi <= op.y {
+                        // range does not change
+                    } else if range.lo > op.y {
+                        // entire range changes
+                        apply_operation_to_range(range, op);
+                    } else {
+                        // range is both sides of the condition
+                        gt_range := range.*;
+                        gt_range.lo = op.y + 1;
+                        apply_operation_to_range(*gt_range, op);
+                        array_add(*ranges, gt_range);
 
-                            range.hi = op.y;
-                        }
-                    }
-                    case .ACC_LT_Y; {
-                        if range.hi < op.y {
-                            // entire range changes
-                            range_add(range, op.x);
-                        } else if range.lo >= op.y {
-                            // range does not change
-                        } else {
-                            // range is both sides of the condition
-                            lt_range := range.*;
-                            lt_range.lo = op.y;
-                            array_add(*ranges, lt_range);
-
-                            range.hi = op.y - 1;
-                            range_add(range, op.x);
-                        }
+                        range.hi = op.y;
                     }
                 }
-            } else {
-                if #complete op.condition == {
-                    case .NONE; {
-                        range_sub(range, op.x);
-                    }
-                    case .ACC_GT_Y; {
-                        if range.hi <= op.y {
-                            // range does not change
-                        } else if range.lo > op.y {
-                            // entire range changes
-                            range_sub(range, op.x);
-                        } else {
-                            // range is both sides of the condition
-                            gt_range := range.*;
-                            gt_range.lo = op.y + 1;
-                            range_sub(*gt_range, op.x);
-                            array_add(*ranges, gt_range);
+                case .ACC_LT_Y; {
+                    if range.hi < op.y {
+                        // entire range changes
+                        apply_operation_to_range(range, op);
+                    } else if range.lo >= op.y {
+                        // range does not change
+                    } else {
+                        // range is both sides of the condition
+                        lt_range := range.*;
+                        lt_range.lo = op.y;
+                        array_add(*ranges, lt_range);
 
-                            range.hi = op.y;
-                        }
-                    }
-                    case .ACC_LT_Y; {
-                        if range.hi < op.y {
-                            // entire range changes
-                            range_sub(range, op.x);
-                        } else if range.lo >= op.y {
-                            // range does not change
-                        } else {
-                            // range is both sides of the condition
-                            lt_range := range.*;
-                            lt_range.lo = op.y;
-                            array_add(*ranges, lt_range);
-
-                            range.hi = op.y - 1;
-                            range_sub(range, op.x);
-                        }
+                        range.hi = op.y - 1;
+                        apply_operation_to_range(range, op);
                     }
                 }
             }
         }
-        
+
         // Sort and merge ranges
         compare_ranges :: (a: Range, b: Range) -> s64 {
             if a.lo < b.lo return -1;
