@@ -66,7 +66,7 @@ forward_ranges :: (program: []Operation) -> s64 {
     Range :: struct { lo: s64; hi: s64; count: s64; };
 
     ranges : [..]Range;
-    array_reserve(*ranges, 1_000_000_000);
+    array_reserve(*ranges, 1024);
 
     array_add(*ranges, {S64_MIN, S64_MAX, 1});
 
@@ -84,7 +84,6 @@ forward_ranges :: (program: []Operation) -> s64 {
 
     for op: program {
         for < * range: ranges {
-            // print("  RANGE: %\n", range.*);
             if op.type == .X_ADD_ACC && op.condition == .NONE {
                 range.lo = clamped_add(op.x, range.lo);
                 range.hi = clamped_add(op.x, range.hi);
