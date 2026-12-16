@@ -15,7 +15,7 @@ day12 :: (input: string) -> string, string
     Room :: struct {
         recursive: []string;
         mundane: []string;
-        costs: [4][4]s64;
+        mundane_costs: [4][4]s64;
     }
 
     rooms : [256]Room;
@@ -39,10 +39,10 @@ day12 :: (input: string) -> string, string
             _, new := find_or_add(*seen, curr.hash);
             if !new continue;
 
-            if curr.x == 0      && curr.y == half   room.costs[start_side][Direction.LEFT]  = curr.steps;
-            if curr.x == size-1 && curr.y == half   room.costs[start_side][Direction.RIGHT] = curr.steps;
-            if curr.x == half   && curr.y == 0      room.costs[start_side][Direction.UP]    = curr.steps;
-            if curr.x == half   && curr.y == size-1 room.costs[start_side][Direction.DOWN]  = curr.steps;
+            if curr.x == 0      && curr.y == half   room.mundane_costs[start_side][Direction.LEFT]  = curr.steps;
+            if curr.x == size-1 && curr.y == half   room.mundane_costs[start_side][Direction.RIGHT] = curr.steps;
+            if curr.x == half   && curr.y == 0      room.mundane_costs[start_side][Direction.UP]    = curr.steps;
+            if curr.x == half   && curr.y == size-1 room.mundane_costs[start_side][Direction.DOWN]  = curr.steps;
 
             for V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
                 x, y := curr.x + it.x, curr.y + it.y;
@@ -70,8 +70,6 @@ day12 :: (input: string) -> string, string
         assert(room.mundane[size-1][half] == ".");
         assert(room.mundane[half][size-1] == ".");
         for enum_values_as_enum(Direction) bfs(room, it);
-
-        print("%\n", room.costs);
     }
 
     part1 := 0;
