@@ -99,13 +99,9 @@ forward_ranges :: (program: []Operation) -> s64 {
                     apply_operation_to_range(range, op);
                 }
                 case .ACC_GT_Y; {
-                    if range.hi <= op.y {
-                        // range does not change
-                    } else if range.lo > op.y {
-                        // entire range changes
+                    if range.lo > op.y { // entire range changes
                         apply_operation_to_range(range, op);
-                    } else {
-                        // range is both sides of the condition
+                    } else if range.hi > op.y { // range is both sides of the condition
                         gt_range := range.*;
                         gt_range.lo = op.y + 1;
                         apply_operation_to_range(*gt_range, op);
@@ -115,13 +111,9 @@ forward_ranges :: (program: []Operation) -> s64 {
                     }
                 }
                 case .ACC_LT_Y; {
-                    if range.hi < op.y {
-                        // entire range changes
+                    if range.hi < op.y { // entire range changes
                         apply_operation_to_range(range, op);
-                    } else if range.lo >= op.y {
-                        // range does not change
-                    } else {
-                        // range is both sides of the condition
+                    } else if range.lo < op.y { // range is both sides of the condition
                         lt_range := range.*;
                         lt_range.lo = op.y;
                         array_add(*ranges, lt_range);
