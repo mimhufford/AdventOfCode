@@ -7,12 +7,12 @@ day10 :: (input: string) -> string, string
     part1 := 1;
     for * region: regions {
         cost := 0;
-        for region.starts cost += region.map[it.y][it.x];
+        for region.robots cost += region.map[it.y][it.x];
         part1 *= cost;
     }
 
     part2 := 1;
-    for * regions part2 *= broadcast_cost(it);
+    // for * regions part2 *= broadcast_cost(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -23,8 +23,8 @@ V2 :: struct {x: s32; y: s32; #overlay(x) hash : u64; };
 
 Region :: struct {
     map : [..][..]s64;
-    destinations : [..]V2;
-    starts : [..]V2;
+    shelters : [..]V2;
+    robots : [..]V2;
 }
 
 parse_regions :: (input: string) -> [..]Region {
@@ -38,8 +38,8 @@ parse_regions :: (input: string) -> [..]Region {
             row := array_add(*region.map);
             for data_cell, x: data_row {
                 array_add(row, ifx data_cell == "#" then -1); 
-                if data_cell == "S" array_add(*region.destinations, { x = x.(s32), y = y.(s32) });
-                if data_cell == "@" array_add(*region.starts,       { x = x.(s32), y = y.(s32) });
+                if data_cell == "S" array_add(*region.shelters, { x = x.(s32), y = y.(s32) });
+                if data_cell == "@" array_add(*region.robots,   { x = x.(s32), y = y.(s32) });
             } 
         }
     }
@@ -51,7 +51,7 @@ calculate_costs :: (region: *Region) {
     seen : Table(u64, u8);
     queue : Queue(struct {using pos: V2; steps: s64; });
 
-    for region.destinations push_front(*queue, { x = it.x, y = it.y, steps = 0 });
+    for region.shelters push_front(*queue, { x = it.x, y = it.y, steps = 0 });
 
     while queue.count {
         curr := pop_front(*queue);
@@ -68,5 +68,52 @@ calculate_costs :: (region: *Region) {
 }
 
 broadcast_cost :: (region: *Region) -> s64 {
-    return 0;
+    State :: struct { positions: [..]V2; steps: s64; }
+
+    hash :: (s: State) -> u64 {
+        result : u64;
+        for s.positions result = fnv1a_hash(result, it.hash);
+        return result;
+    }
+
+    // hash of robot positions => lowest cost found
+    seen : Table(u64, s64);
+    queue : Queue(State);
+
+    start_state : State;
+    for region.robots array_add(*start_state.positions, it);
+    push_back(*queue, start_state);
+
+    end_state : State;
+    for region.shelters array_add(*end_state.positions, it);
+    end_hash := hash(end_state);
+
+    while queue.count {
+        curr := pop_back(*queue);
+        curr_hash := hash(curr);
+
+        // check if we've already found a better way here
+        best, new := find_or_add(*seen, curr_hash);
+        if new best.* = S64_MAX;
+        if best.* <= curr.steps continue;
+        best.* = curr.steps;
+
+        // queue up the next moves
+        // TODO: heuristic for picking a direction
+        for dir: V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
+            next : State;
+            next.steps = curr.steps + 1;
+            for curr.positions {
+                next_pos := V2.{it.x + dir.x, it.y + dir.y};
+                if region.map[next_pos.y][next_pos.x] == -1 next_pos = it;
+                array_add(*next.positions, next_pos);
+            }
+            push_back(*queue, next);
+        }
+
+        array_free(curr.positions);
+    }
+
+    print("%\n", find_or_add(*seen, end_hash).*);
+    return find_or_add(*seen, end_hash).*;
 }
