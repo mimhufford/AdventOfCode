@@ -87,6 +87,7 @@ broadcast_cost :: (region: *Region) -> s64 {
     end_state : State;
     for region.shelters array_add(*end_state.positions, it);
     end_hash := hash(end_state);
+    end_best := S64_MAX;
 
     while queue.count {
         curr := pop_back(*queue);
@@ -97,10 +98,16 @@ broadcast_cost :: (region: *Region) -> s64 {
         if new best.* = S64_MAX;
         if best.* <= curr.steps continue;
         best.* = curr.steps;
+        if curr_hash == end_hash end_best = curr.steps;
+
+        // check if it's even possible to beat the currently best end result
+        worse := false;
+        for curr.positions if region.map[it.y][it.x] + best.* >= end_best { worse = true; break; }
+        if worse continue;
 
         // queue up the next moves
-        // TODO: heuristic for picking a direction
-        for dir: V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
+        // TODO: better heuristic for picking a direction
+        for dir: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}] {
             next : State;
             next.steps = curr.steps + 1;
             for curr.positions {
@@ -114,6 +121,6 @@ broadcast_cost :: (region: *Region) -> s64 {
         array_free(curr.positions);
     }
 
-    print("%\n", find_or_add(*seen, end_hash).*);
-    return find_or_add(*seen, end_hash).*;
+    print("%\n", end_best);
+    return end_best;
 }
