@@ -12,7 +12,7 @@ day10 :: (input: string) -> string, string
     }
 
     part2 := 1;
-    // for * regions part2 *= broadcast_cost(it);
+    for * regions part2 *= broadcast_cost(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -105,8 +105,19 @@ broadcast_cost :: (region: *Region) -> s64 {
         for curr.positions if region.map[it.y][it.x] + best.* >= end_best { worse = true; break; }
         if worse continue;
 
+        // TODO: better heuristic for picking next directions
+        // - find robot position with highest distance to shelter
+        // - order directions to be towards smaller distances
+        farthest_distance := S64_MIN;
+        farthest_robot : V2;
+        // TODO: could combine with previous loop
+        for curr.positions {
+            if region.map[it.y][it.x] <= farthest_distance continue;
+            farthest_distance = region.map[it.y][it.x];
+            farthest_robot = it;
+        }
+
         // queue up the next moves
-        // TODO: better heuristic for picking a direction
         for dir: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}] {
             next : State;
             next.steps = curr.steps + 1;
