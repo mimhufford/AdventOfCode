@@ -11,7 +11,8 @@ day10 :: (input: string) -> string, string
         part1 *= cost;
     }
 
-    part2 := 0;
+    part2 := 1;
+    for * regions part2 *= broadcast_cost(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -47,7 +48,6 @@ parse_regions :: (input: string) -> [..]Region {
 }
 
 calculate_costs :: (region: *Region) {
-    V2 :: struct {x: s32; y: s32; #overlay(x) hash : u64; };
     seen : Table(u64, u8);
     queue : Queue(struct {using pos: V2; steps: s64; });
 
@@ -65,4 +65,8 @@ calculate_costs :: (region: *Region) {
             push_back(*queue, {x = x, y = y, steps = curr.steps + 1});
         }
     }
+}
+
+broadcast_cost :: (region: *Region) -> s64 {
+    return 0;
 }
