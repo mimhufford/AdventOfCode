@@ -5,7 +5,6 @@ Priority_Queue :: struct (T: Type) {
 
 extract :: (using pq: *Priority_Queue) -> pq.T {
     value := queue[0];
-    for queue assert(it >= value);
     array_unordered_remove_by_index(*queue, 0);
     heapify(pq, 0);
     return value;
@@ -22,6 +21,8 @@ insert :: (using pq: *Priority_Queue, item: pq.T) {
         i = parent;
     }
 }
+
+is_empty :: (using pq: *Priority_Queue) -> bool { return queue.count == 0; }
 
 #scope_file
 

@@ -151,6 +151,7 @@ gcd :: (a: s64, b: s64) -> s64 { if b return gcd(b, a % b); return a; }
 #import "Bit_Array";
 #import "Hash_Table";
 #import "Sloppy_Math";
+#import "Priority_Queue";
 #import "File_Utilities";
 #import "Bit_Operations";
 
