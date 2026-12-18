@@ -127,11 +127,6 @@ broadcast_cost :: (region: *Region) -> s64 {
         best.* = curr.steps;
         if curr_hash == end_hash end_best = curr.steps;
 
-        // check if it's even possible to beat the currently best end result
-        worse := false;
-        for curr.positions if region.map[it.y][it.x] + curr.steps >= end_best { worse = true; break; }
-        if worse continue;
-
         // queue up the next moves
         for dir: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}] {
             next : State;
@@ -142,6 +137,10 @@ broadcast_cost :: (region: *Region) -> s64 {
                 array_add(*next.positions, next_pos);
                 next.min_remaining = max(next.min_remaining, region.map[next_pos.y][next_pos.x]);
             }
+
+            // check if it's even possible to beat the currently best end result
+            if next.steps + next.min_remaining >= end_best continue;
+
             array_add(*queue, next);
         }
     }
