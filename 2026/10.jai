@@ -68,16 +68,16 @@ calculate_costs :: (region: *Region) {
 }
 
 broadcast_cost :: (region: *Region) -> s64 {
-    State :: struct { positions: [..]V2; steps: s64; min_remaining: s64; }
+    State :: struct { positions: [..]V2; steps: s64; min_steps: s64; }
 
     min_heap :: (a: []State, i: s64) {
         minimum := i; 
 
         l := 2 * i + 1; 
-        if (l < a.count && a[l].min_remaining < a[minimum].min_remaining) minimum = l;
+        if (l < a.count && a[l].min_steps < a[minimum].min_steps) minimum = l;
 
         r := 2 * i + 2; 
-        if (r < a.count && a[r].min_remaining < a[minimum].min_remaining) minimum = r;
+        if (r < a.count && a[r].min_steps < a[minimum].min_steps) minimum = r;
 
         if (minimum == i) return;
 
@@ -105,7 +105,7 @@ broadcast_cost :: (region: *Region) -> s64 {
     start_state : State;
     for region.robots {
         array_add(*start_state.positions, it);
-        start_state.min_remaining = max(start_state.min_remaining, region.map[it.y][it.x]);
+        start_state.min_steps = max(start_state.min_steps, region.map[it.y][it.x]);
     }
     array_add(*queue, start_state);
 
@@ -135,11 +135,11 @@ broadcast_cost :: (region: *Region) -> s64 {
                 next_pos := V2.{it.x + dir.x, it.y + dir.y};
                 if region.map[next_pos.y][next_pos.x] == -1 next_pos = it;
                 array_add(*next.positions, next_pos);
-                next.min_remaining = max(next.min_remaining, region.map[next_pos.y][next_pos.x]);
+                next.min_steps = max(next.min_steps, region.map[next_pos.y][next_pos.x]);
             }
 
             // check if it's even possible to beat the currently best end result
-            if next.steps + next.min_remaining >= end_best continue;
+            if next.steps + next.min_steps >= end_best continue;
 
             array_add(*queue, next);
         }
