@@ -12,7 +12,7 @@ day10 :: (input: string) -> string, string
     }
 
     part2 := 1;
-    for * regions part2 *= broadcast_cost(it);
+    // for * regions part2 *= broadcast_cost(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
