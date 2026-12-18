@@ -1,7 +1,7 @@
 day10 :: (input: string) -> string, string
 {
     regions := parse_regions(input);
-    
+
     for * regions calculate_costs(it);
 
     part1 := 1;
@@ -12,7 +12,7 @@ day10 :: (input: string) -> string, string
     }
 
     part2 := 1;
-    // for * regions part2 *= broadcast_cost(it);
+    for * regions part2 *= broadcast_cost(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -37,10 +37,10 @@ parse_regions :: (input: string) -> [..]Region {
         for data_row, y: data {
             row := array_add(*region.map);
             for data_cell, x: data_row {
-                array_add(row, ifx data_cell == "#" then -1); 
+                array_add(row, ifx data_cell == "#" then -1);
                 if data_cell == "S" array_add(*region.shelters, { x = x.(s32), y = y.(s32) });
                 if data_cell == "@" array_add(*region.robots,   { x = x.(s32), y = y.(s32) });
-            } 
+            }
         }
     }
 
@@ -68,82 +68,114 @@ calculate_costs :: (region: *Region) {
 }
 
 broadcast_cost :: (region: *Region) -> s64 {
-    State :: struct { positions: [..]V2; steps: s64; min_steps: s64; }
-
-    min_heap :: (a: []State, i: s64) {
-        minimum := i; 
-
-        l := 2 * i + 1; 
-        if (l < a.count && a[l].min_steps < a[minimum].min_steps) minimum = l;
-
-        r := 2 * i + 2; 
-        if (r < a.count && a[r].min_steps < a[minimum].min_steps) minimum = r;
-
-        if (minimum == i) return;
-
-        swap(*a[i], *a[minimum]);
-        min_heap(a, minimum);
+    Maze :: struct {
+        cells : [..]V2;
+        dist  : [..]s32;
+        step  : [4][..]s32;
     }
 
-    extract_min :: (a: *[]State) -> State {
-        value := a.*[0];
-        array_unordered_remove_by_index(a, 0);
-        min_heap(a.*, 0);
-        return value;
-    }
+    dirs :: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}];
+    n := region.robots.count;
+    w := region.map[0].count;
+    h := region.map.count;
 
-    hash :: (s: State) -> u64 {
-        result : u64;
-        for s.positions result = fnv1a_hash(result, it.hash);
-        return result;
-    }
+    mazes := NewArray(n, Maze);
+    sizes := NewArray(n, u64);
+    mults := NewArray(n, u64);
 
-    // hash of robot positions => lowest cost found
-    seen : Table(u64, s64);
-    queue : [..]State;
+    // pre calculate moves
+    ids := NewArray(w * h, s32);
+    total : u64 = 1;
+    for r: 0..n-1 {
+        maze := *mazes[r];
+        for * ids it.* = -1;
 
-    start_state : State;
-    for region.robots {
-        array_add(*start_state.positions, it);
-        start_state.min_steps = max(start_state.min_steps, region.map[it.y][it.x]);
-    }
-    array_add(*queue, start_state);
+        start := region.robots[r];
+        array_add(*maze.cells, start);
+        ids[start.y * w + start.x] = 0;
 
-    end_state : State;
-    for region.shelters array_add(*end_state.positions, it);
-    end_hash := hash(end_state);
-    end_best := S64_MAX;
-
-    while queue.count {
-        curr := extract_min(*queue);
-        curr_hash := hash(curr);
-
-        defer array_free(curr.positions);
-
-        // check if we've already found a better way here
-        best, new := find_or_add(*seen, curr_hash);
-        if new best.* = S64_MAX;
-        if best.* <= curr.steps continue;
-        best.* = curr.steps;
-        if curr_hash == end_hash end_best = curr.steps;
-
-        // queue up the next moves
-        for dir: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}] {
-            next : State;
-            next.steps = curr.steps + 1;
-            for curr.positions {
-                next_pos := V2.{it.x + dir.x, it.y + dir.y};
-                if region.map[next_pos.y][next_pos.x] == -1 next_pos = it;
-                array_add(*next.positions, next_pos);
-                next.min_steps = max(next.min_steps, region.map[next_pos.y][next_pos.x]);
+        i := 0;
+        while i < maze.cells.count {
+            c := maze.cells[i];
+            i += 1;
+            for dirs {
+                nx, ny := c.x + it.x, c.y + it.y;
+                if region.map[ny][nx] == -1 continue;
+                if ids[ny * w + nx] != -1 continue;
+                ids[ny * w + nx] = xx maze.cells.count;
+                array_add(*maze.cells, .{x = nx, y = ny});
             }
-
-            // check if it's even possible to beat the currently best end result
-            if next.steps + next.min_steps >= end_best continue;
-
-            array_add(*queue, next);
         }
+
+        for d: 0..3 array_resize(*maze.step[d], maze.cells.count);
+        array_resize(*maze.dist, maze.cells.count);
+
+        for c, ci: maze.cells {
+            maze.dist[ci] = xx region.map[c.y][c.x];
+            for dirs {
+                nx, ny := c.x + it.x, c.y + it.y;
+                maze.step[it_index][ci] = ifx region.map[ny][nx] == -1 then ci.(s32) else ids[ny * w + nx];
+            }
+        }
+
+        sizes[r] = xx maze.cells.count;
+        mults[r] = total;
+        total *= sizes[r];
     }
 
-    return end_best;
+    Entry :: struct { key: u64; g: s32; }
+    seen : Table(u64, s32);
+    buckets : [..][..]Entry;
+    locals := NewArray(n, s32);
+
+    start_key : u64;
+    start_h : s32;
+    for r: 0..n-1 {
+        start_key += 0 * mults[r];
+        start_h = max(start_h, mazes[r].dist[0]);
+    }
+    while buckets.count <= start_h array_add(*buckets);
+    array_add(*buckets[start_h], .{key = start_key, g = 0});
+    table_set(*seen, start_key, 0);
+
+    f : s32 = start_h;
+    while f < buckets.count {
+        i := 0;
+        while i < buckets[f].count {
+            cur := buckets[f][i];
+            i += 1;
+
+            best := table_find_pointer(*seen, cur.key);
+            if best.* < cur.g continue;
+
+            cur_h : s32;
+            for r: 0..n-1 {
+                locals[r] = xx ((cur.key / mults[r]) % sizes[r]);
+                cur_h = max(cur_h, mazes[r].dist[locals[r]]);
+            }
+            if cur_h == 0 return cur.g;
+
+            for d: 0..3 {
+                nk : u64;
+                nh : s32;
+                for r: 0..n-1 {
+                    nl := mazes[r].step[d][locals[r]];
+                    nk += nl.(u64) * mults[r];
+                    nh = max(nh, mazes[r].dist[nl]);
+                }
+
+                ng := cur.g + 1;
+                old, new := find_or_add(*seen, nk);
+                if !new && old.* <= ng continue;
+                old.* = ng;
+
+                nf := ng + nh;
+                while buckets.count <= nf array_add(*buckets);
+                array_add(*buckets[nf], .{key = nk, g = ng});
+            }
+        }
+        f += 1;
+    }
+
+    return -1;
 }
