@@ -68,7 +68,29 @@ calculate_costs :: (region: *Region) {
 }
 
 broadcast_cost :: (region: *Region) -> s64 {
-    State :: struct { positions: [..]V2; steps: s64; }
+    State :: struct { positions: [..]V2; steps: s64; min_remaining: s64; }
+
+    min_heap :: (a: []State, i: s64) {
+        minimum := i; 
+
+        l := 2 * i + 1; 
+        if (l < a.count && a[l].min_remaining < a[minimum].min_remaining) minimum = l;
+
+        r := 2 * i + 2; 
+        if (r < a.count && a[r].min_remaining < a[minimum].min_remaining) minimum = r;
+
+        if (minimum == i) return;
+
+        swap(*a[i], *a[minimum]);
+        min_heap(a, minimum);
+    }
+
+    extract_min :: (a: *[]State) -> State {
+        value := a.*[0];
+        array_unordered_remove_by_index(a, 0);
+        min_heap(a.*, 0);
+        return value;
+    }
 
     hash :: (s: State) -> u64 {
         result : u64;
@@ -78,11 +100,14 @@ broadcast_cost :: (region: *Region) -> s64 {
 
     // hash of robot positions => lowest cost found
     seen : Table(u64, s64);
-    queue : Queue(State);
+    queue : [..]State;
 
     start_state : State;
-    for region.robots array_add(*start_state.positions, it);
-    push_back(*queue, start_state);
+    for region.robots {
+        array_add(*start_state.positions, it);
+        start_state.min_remaining = max(start_state.min_remaining, region.map[it.y][it.x]);
+    }
+    array_add(*queue, start_state);
 
     end_state : State;
     for region.shelters array_add(*end_state.positions, it);
@@ -90,8 +115,10 @@ broadcast_cost :: (region: *Region) -> s64 {
     end_best := S64_MAX;
 
     while queue.count {
-        curr := pop_back(*queue);
+        curr := extract_min(*queue);
         curr_hash := hash(curr);
+
+        defer array_free(curr.positions);
 
         // check if we've already found a better way here
         best, new := find_or_add(*seen, curr_hash);
@@ -102,20 +129,8 @@ broadcast_cost :: (region: *Region) -> s64 {
 
         // check if it's even possible to beat the currently best end result
         worse := false;
-        for curr.positions if region.map[it.y][it.x] + best.* >= end_best { worse = true; break; }
+        for curr.positions if region.map[it.y][it.x] + curr.steps >= end_best { worse = true; break; }
         if worse continue;
-
-        // TODO: better heuristic for picking next directions
-        // - find robot position with highest distance to shelter
-        // - order directions to be towards smaller distances
-        farthest_distance := S64_MIN;
-        farthest_robot : V2;
-        // TODO: could combine with previous loop
-        for curr.positions {
-            if region.map[it.y][it.x] <= farthest_distance continue;
-            farthest_distance = region.map[it.y][it.x];
-            farthest_robot = it;
-        }
 
         // queue up the next moves
         for dir: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}] {
@@ -125,13 +140,11 @@ broadcast_cost :: (region: *Region) -> s64 {
                 next_pos := V2.{it.x + dir.x, it.y + dir.y};
                 if region.map[next_pos.y][next_pos.x] == -1 next_pos = it;
                 array_add(*next.positions, next_pos);
+                next.min_remaining = max(next.min_remaining, region.map[next_pos.y][next_pos.x]);
             }
-            push_back(*queue, next);
+            array_add(*queue, next);
         }
-
-        array_free(curr.positions);
     }
 
-    print("%\n", end_best);
     return end_best;
 }
