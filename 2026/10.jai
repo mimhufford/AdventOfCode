@@ -122,15 +122,11 @@ calculate_costs :: (region: *Region) -> s64, s64 {
     buckets : [..][..]Entry;
     locals := NewArray(n, s32);
 
-    start_key : u64;
     start_h : s32;
-    for r: 0..n-1 {
-        start_key += 0 * mults[r];
-        start_h = max(start_h, mazes[r].dist[0]);
-    }
+    for r: 0..n-1 start_h = max(start_h, mazes[r].dist[0]);
     while buckets.count <= start_h array_add(*buckets);
-    array_add(*buckets[start_h], .{key = start_key, g = 0});
-    table_set(*seen, start_key, 0);
+    array_add(*buckets[start_h], .{key = 0, g = 0});
+    table_set(*seen, 0, 0);
 
     f : s32 = start_h;
     while f < buckets.count {
