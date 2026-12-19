@@ -10,7 +10,7 @@ day10 :: (input: string) -> string, string
 
 #scope_file
 
-V2 :: struct {x: s32; y: s32; #overlay(x) hash : u64; };
+V2 :: struct {x: s32; y: s32; };
 
 Region :: struct {
     map : [..][..]s64;
@@ -28,7 +28,7 @@ parse_regions :: (input: string) -> [..]Region {
         for data_row, y: data {
             row := array_add(*region.map);
             for data_cell, x: data_row {
-                array_add(row, ifx data_cell == "#" then -1);
+                array_add(row, ifx data_cell == "#" then -1 else -2);
                 if data_cell == "S" array_add(*region.shelters, { x = x.(s32), y = y.(s32) });
                 if data_cell == "@" array_add(*region.robots,   { x = x.(s32), y = y.(s32) });
             }
@@ -39,22 +39,24 @@ parse_regions :: (input: string) -> [..]Region {
 }
 
 calculate_costs :: (region: *Region) -> s64, s64 {
-    {
-        seen : Table(u64, u8);
-        queue : Queue(struct {using pos: V2; steps: s64; });
+    dirs :: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}];
 
-        for region.shelters push_front(*queue, { x = it.x, y = it.y, steps = 0 });
+    {
+        queue : Queue(V2);
+
+        for region.shelters {
+            region.map[it.y][it.x] = 0;
+            push_back(*queue, it);
+        }
 
         while queue.count {
             curr := pop_front(*queue);
-            _, new := find_or_add(*seen, curr.hash);
-            if !new continue;
-            region.map[curr.y][curr.x] = curr.steps;
 
-            for V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
+            for dirs {
                 x, y := curr.x + it.x, curr.y + it.y;
-                if region.map[y][x] == -1 continue;
-                push_back(*queue, {x = x, y = y, steps = curr.steps + 1});
+                if region.map[y][x] != -2 continue;
+                region.map[y][x] = region.map[curr.y][curr.x] + 1;
+                push_back(*queue, .{x = x, y = y});
             }
         }
     }
@@ -68,7 +70,6 @@ calculate_costs :: (region: *Region) -> s64, s64 {
         step  : [4][..]s32;
     }
 
-    dirs :: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}];
     n := region.robots.count;
     w := region.map[0].count;
     h := region.map.count;
