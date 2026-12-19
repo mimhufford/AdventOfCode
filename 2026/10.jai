@@ -116,14 +116,13 @@ calculate_costs :: (region: *Region) -> s64, s64 {
         }
     }
 
-    Entry :: struct { key: u64; g: s32; }
-    seen : Table(u64, s32);
+    Entry :: struct { key: u64; g: s32; h: s32; }
+    seen : Table(u64, u8);
     buckets : [..][..]Entry;
     locals := NewArray(n, s32);
 
     while buckets.count <= start_h array_add(*buckets);
-    array_add(*buckets[start_h], .{key = 0, g = 0});
-    table_set(*seen, 0, 0);
+    array_add(*buckets[start_h], .{key = 0, g = 0, h = start_h});
 
     f : s32 = start_h;
     while f < buckets.count {
@@ -132,15 +131,11 @@ calculate_costs :: (region: *Region) -> s64, s64 {
             cur := buckets[f][i];
             i += 1;
 
-            best := table_find_pointer(*seen, cur.key);
-            if best.* < cur.g continue;
+            _, new := find_or_add(*seen, cur.key);
+            if !new continue;
+            if cur.h == 0 return individual_cost, cur.g;
 
-            cur_h : s32;
-            for r: 0..n-1 {
-                locals[r] = xx ((cur.key / mults[r]) % sizes[r]);
-                cur_h = max(cur_h, dist[offsets[r] + locals[r]]);
-            }
-            if cur_h == 0 return individual_cost, cur.g;
+            for r: 0..n-1 locals[r] = xx ((cur.key / mults[r]) % sizes[r]);
 
             for d: 0..3 {
                 nk : u64;
@@ -152,13 +147,9 @@ calculate_costs :: (region: *Region) -> s64, s64 {
                 }
 
                 ng := cur.g + 1;
-                old, new := find_or_add(*seen, nk);
-                if !new && old.* <= ng continue;
-                old.* = ng;
-
                 nf := ng + nh;
                 while buckets.count <= nf array_add(*buckets);
-                array_add(*buckets[nf], .{key = nk, g = ng});
+                array_add(*buckets[nf], .{key = nk, g = ng, h = nh});
             }
         }
         f += 1;
