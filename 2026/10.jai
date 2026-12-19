@@ -39,31 +39,29 @@ parse_regions :: (input: string) -> [..]Region {
 }
 
 calculate_costs :: (region: *Region) -> s64, s64 {
-    seen : Table(u64, u8);
-    queue : Queue(struct {using pos: V2; steps: s64; });
+    {
+        seen : Table(u64, u8);
+        queue : Queue(struct {using pos: V2; steps: s64; });
 
-    for region.shelters push_front(*queue, { x = it.x, y = it.y, steps = 0 });
+        for region.shelters push_front(*queue, { x = it.x, y = it.y, steps = 0 });
 
-    while queue.count {
-        curr := pop_front(*queue);
-        _, new := find_or_add(*seen, curr.hash);
-        if !new continue;
-        region.map[curr.y][curr.x] = curr.steps;
+        while queue.count {
+            curr := pop_front(*queue);
+            _, new := find_or_add(*seen, curr.hash);
+            if !new continue;
+            region.map[curr.y][curr.x] = curr.steps;
 
-        for V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
-            x, y := curr.x + it.x, curr.y + it.y;
-            if region.map[y][x] == -1 continue;
-            push_back(*queue, {x = x, y = y, steps = curr.steps + 1});
+            for V2.[{-1, 0}, {1, 0}, {0, -1}, {0, 1}] {
+                x, y := curr.x + it.x, curr.y + it.y;
+                if region.map[y][x] == -1 continue;
+                push_back(*queue, {x = x, y = y, steps = curr.steps + 1});
+            }
         }
     }
 
-    cost := 0;
-    for region.robots cost += region.map[it.y][it.x];
+    individual_cost := 0;
+    for region.robots individual_cost += region.map[it.y][it.x];
 
-    return cost, broadcast_cost(region);
-}
-
-broadcast_cost :: (region: *Region) -> s64 {
     Maze :: struct {
         cells : [..]V2;
         dist  : [..]s32;
@@ -149,7 +147,7 @@ broadcast_cost :: (region: *Region) -> s64 {
                 locals[r] = xx ((cur.key / mults[r]) % sizes[r]);
                 cur_h = max(cur_h, mazes[r].dist[locals[r]]);
             }
-            if cur_h == 0 return cur.g;
+            if cur_h == 0 return individual_cost, cur.g;
 
             for d: 0..3 {
                 nk : u64;
@@ -173,5 +171,5 @@ broadcast_cost :: (region: *Region) -> s64 {
         f += 1;
     }
 
-    return -1;
+    return individual_cost, -1;
 }
