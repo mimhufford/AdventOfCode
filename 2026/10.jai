@@ -2,17 +2,8 @@ day10 :: (input: string) -> string, string
 {
     regions := parse_regions(input);
 
-    for * regions calculate_costs(it);
-
-    part1 := 1;
-    for * region: regions {
-        cost := 0;
-        for region.robots cost += region.map[it.y][it.x];
-        part1 *= cost;
-    }
-
-    part2 := 1;
-    for * regions part2 *= broadcast_cost(it);
+    part1, part2 := 1, 1;
+    for * regions part1, part2 *= calculate_costs(it);
 
     return tprint("%", part1), tprint("%", part2);
 }
@@ -47,7 +38,7 @@ parse_regions :: (input: string) -> [..]Region {
     return regions;
 }
 
-calculate_costs :: (region: *Region) {
+calculate_costs :: (region: *Region) -> s64, s64 {
     seen : Table(u64, u8);
     queue : Queue(struct {using pos: V2; steps: s64; });
 
@@ -65,6 +56,11 @@ calculate_costs :: (region: *Region) {
             push_back(*queue, {x = x, y = y, steps = curr.steps + 1});
         }
     }
+
+    cost := 0;
+    for region.robots cost += region.map[it.y][it.x];
+
+    return cost, broadcast_cost(region);
 }
 
 broadcast_cost :: (region: *Region) -> s64 {
