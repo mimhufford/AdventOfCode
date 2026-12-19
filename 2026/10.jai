@@ -41,23 +41,21 @@ parse_regions :: (input: string) -> [..]Region {
 calculate_costs :: (region: *Region) -> s64, s64 {
     dirs :: V2.[{-1, 0}, {0, -1}, {1, 0}, {0, 1}];
 
-    {
-        queue : Queue(V2);
+    bfs : Queue(V2);
 
-        for region.shelters {
-            region.map[it.y][it.x] = 0;
-            push_back(*queue, it);
-        }
+    for region.shelters {
+        region.map[it.y][it.x] = 0;
+        push_back(*bfs, it);
+    }
 
-        while queue.count {
-            curr := pop_front(*queue);
+    while bfs.count {
+        curr := pop_front(*bfs);
 
-            for dirs {
-                x, y := curr.x + it.x, curr.y + it.y;
-                if region.map[y][x] != -2 continue;
-                region.map[y][x] = region.map[curr.y][curr.x] + 1;
-                push_back(*queue, .{x = x, y = y});
-            }
+        for dirs {
+            x, y := curr.x + it.x, curr.y + it.y;
+            if region.map[y][x] != -2 continue;
+            region.map[y][x] = region.map[curr.y][curr.x] + 1;
+            push_back(*bfs, .{x = x, y = y});
         }
     }
 
