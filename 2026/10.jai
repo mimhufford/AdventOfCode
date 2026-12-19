@@ -61,61 +61,59 @@ calculate_costs :: (region: *Region) -> s64, s64 {
         }
     }
 
-    individual_cost := 0;
-    for region.robots individual_cost += region.map[it.y][it.x];
-
-    Maze :: struct {
-        cells : [..]V2;
-        dist  : [..]s32;
-        step  : [4][..]s32;
-    }
-
     n := region.robots.count;
     w := region.map[0].count;
-    h := region.map.count;
 
-    mazes := NewArray(n, Maze);
+    cells : [..]V2;
+    dist  : [..]s32;
+    step  : [4][..]s32;
+    offsets := NewArray(n, s32);
     sizes := NewArray(n, u64);
     mults := NewArray(n, u64);
 
-    // pre calculate moves
-    ids := NewArray(w * h, s32);
+    ids := NewArray(w * region.map.count, s32);
+    for * ids it.* = -1;
+
+    individual_cost := 0;
+    start_h : s32;
     total : u64 = 1;
     for r: 0..n-1 {
-        maze := *mazes[r];
-        for * ids it.* = -1;
-
         start := region.robots[r];
-        array_add(*maze.cells, start);
-        ids[start.y * w + start.x] = 0;
+        first := cells.count;
+        array_add(*cells, start);
+        ids[start.y * w + start.x] = xx first;
 
-        i := 0;
-        while i < maze.cells.count {
-            c := maze.cells[i];
+        i := first;
+        while i < cells.count {
+            c := cells[i];
             i += 1;
             for dirs {
                 nx, ny := c.x + it.x, c.y + it.y;
                 if region.map[ny][nx] == -1 continue;
                 if ids[ny * w + nx] != -1 continue;
-                ids[ny * w + nx] = xx maze.cells.count;
-                array_add(*maze.cells, .{x = nx, y = ny});
+                ids[ny * w + nx] = xx cells.count;
+                array_add(*cells, .{x = nx, y = ny});
             }
         }
 
-        for d: 0..3 array_resize(*maze.step[d], maze.cells.count);
-        array_resize(*maze.dist, maze.cells.count);
-
-        for c, ci: maze.cells {
-            maze.dist[ci] = xx region.map[c.y][c.x];
-            for dirs {
-                nx, ny := c.x + it.x, c.y + it.y;
-                maze.step[it_index][ci] = ifx region.map[ny][nx] == -1 then ci.(s32) else ids[ny * w + nx];
-            }
-        }
-
-        sizes[r] = xx maze.cells.count;
+        offsets[r] = xx first;
+        sizes[r] = xx (cells.count - first);
         mults[r] = total;
         total *= sizes[r];
+
+        individual_cost += region.map[start.y][start.x];
+        start_h = max(start_h, region.map[start.y][start.x].(s32));
+    }
+
+    for d: 0..3 array_resize(*step[d], cells.count);
+    array_resize(*dist, cells.count);
+
+    for c, ci: cells {
+        dist[ci] = xx region.map[c.y][c.x];
+        for dirs {
+            nx, ny := c.x + it.x, c.y + it.y;
+            step[it_index][ci] = ifx region.map[ny][nx] == -1 then ci.(s32) else ids[ny * w + nx];
+        }
     }
 
     Entry :: struct { key: u64; g: s32; }
@@ -123,8 +121,6 @@ calculate_costs :: (region: *Region) -> s64, s64 {
     buckets : [..][..]Entry;
     locals := NewArray(n, s32);
 
-    start_h : s32;
-    for r: 0..n-1 start_h = max(start_h, mazes[r].dist[0]);
     while buckets.count <= start_h array_add(*buckets);
     array_add(*buckets[start_h], .{key = 0, g = 0});
     table_set(*seen, 0, 0);
@@ -142,7 +138,7 @@ calculate_costs :: (region: *Region) -> s64, s64 {
             cur_h : s32;
             for r: 0..n-1 {
                 locals[r] = xx ((cur.key / mults[r]) % sizes[r]);
-                cur_h = max(cur_h, mazes[r].dist[locals[r]]);
+                cur_h = max(cur_h, dist[offsets[r] + locals[r]]);
             }
             if cur_h == 0 return individual_cost, cur.g;
 
@@ -150,9 +146,9 @@ calculate_costs :: (region: *Region) -> s64, s64 {
                 nk : u64;
                 nh : s32;
                 for r: 0..n-1 {
-                    nl := mazes[r].step[d][locals[r]];
-                    nk += nl.(u64) * mults[r];
-                    nh = max(nh, mazes[r].dist[nl]);
+                    nl := step[d][offsets[r] + locals[r]];
+                    nk += (nl - offsets[r]).(u64) * mults[r];
+                    nh = max(nh, dist[nl]);
                 }
 
                 ng := cur.g + 1;
